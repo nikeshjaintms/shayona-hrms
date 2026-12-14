@@ -1,0 +1,13 @@
+{
+  "name": "shayona-hrms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shayona Glass Decor HRMS - React & Node.js Theme Shell",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "start:backend": "npm --prefix backend run start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint:frontend": "npm --prefix frontend run lint"
+  }
+}

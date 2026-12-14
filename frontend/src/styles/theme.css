@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Shayona Glass Decor HRMS - Brand & shadcn/ui CSS Variables
+   Exact colors extracted from the official Shayona Glass Decor logo:
+   - Primary Cyan Blue : #00ADEF
+   - Secondary Emerald : #018136
+   - Accent Magenta    : #EE008C
+   - Accent Gold       : #FFCD00
+   - Brand Ink         : #1E242B
+   ========================================================================== */
+
+:root {
+  --radius: 0.75rem;
+
+  /* Core Brand Tokens */
+  --brand-cyan: #00adef;
+  --brand-cyan-dark: #0077a8;
+  --brand-green: #018136;
+  --brand-green-dark: #01662b;
+  --brand-magenta: #ee008c;
+  --brand-gold: #ffcd00;
+  --brand-ink: #1e242b;
+
+  /* Prism Gradient Accent Bar */
+  --brand-prism-gradient: linear-gradient(
+    90deg,
+    var(--brand-cyan) 0%,
+    var(--brand-green) 42%,
+    var(--brand-gold) 74%,
+    var(--brand-magenta) 100%
+  );
+
+  /* shadcn/ui Semantic Tokens mapped to Shayona Brand */
+  --background: #f3f9fc;
+  --foreground: #1e242b;
+
+  --card: #ffffff;
+  --card-foreground: #1e242b;
+
+  --popover: #ffffff;
+  --popover-foreground: #1e242b;
+
+  --primary: #00adef;
+  --primary-foreground: #ffffff;
+
+  --secondary: #018136;
+  --secondary-foreground: #ffffff;
+
+  --muted: #eef6fa;
+  --muted-foreground: #5f7285;
+
+  --accent: #e6f7fe;
+  --accent-foreground: #0077a8;
+
+  --destructive: #ee008c;
+  --destructive-foreground: #ffffff;
+
+  --border: #dfedf4;
+  --input: #d3e5ef;
+  --ring: #00adef;
+
+  /* Sidebar Tokens */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #48596a;
+  --sidebar-primary: #00adef;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f7fe;
+  --sidebar-accent-foreground: #0077a8;
+  --sidebar-border: #dfedf4;
+  --sidebar-ring: #00adef;
+}
