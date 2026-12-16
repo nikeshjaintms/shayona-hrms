@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/utils/cn';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
@@ -9,6 +9,9 @@ export function AppLayout({
   activeLabel,
   onSelectItem,
   apiStatus,
+  user,
+  onLogout,
+  isLoggingOut,
   children,
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -29,6 +32,8 @@ export function AppLayout({
         onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
         isMobileOpen={isMobileOpen}
         onCloseMobile={() => setIsMobileOpen(false)}
+        onLogout={onLogout}
+        isLoggingOut={isLoggingOut}
       />
 
       <div
@@ -40,6 +45,9 @@ export function AppLayout({
         <Header
           activeLabel={activeLabel}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
+          user={user}
+          onLogout={onLogout}
+          isLoggingOut={isLoggingOut}
         />
 
         <main className="flex flex-1 flex-col p-4 sm:p-6 lg:p-7">

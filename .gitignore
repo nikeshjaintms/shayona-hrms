@@ -1,0 +1,4 @@
+# Root-level generated dependencies and build output
+/node_modules/
+/dist/
+/coverage/

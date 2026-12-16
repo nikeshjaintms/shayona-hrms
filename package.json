@@ -6,8 +6,26 @@
   "scripts": {
     "dev:backend": "npm --prefix backend run dev",
     "start:backend": "npm --prefix backend run start",
+    "migrate:backend": "npm --prefix backend run migrate",
+    "lint:backend": "npm --prefix backend run lint",
+    "test:backend": "npm --prefix backend run test",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:frontend": "npm --prefix frontend run build",
-    "lint:frontend": "npm --prefix frontend run lint"
-  }
+    "lint:frontend": "npm --prefix frontend run lint",
+    "test:frontend": "npm --prefix frontend run test",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0"
+  },
+  "lint-staged": {
+  "backend/**/*.js": [
+    "node backend/node_modules/eslint/bin/eslint.js --config backend/eslint.config.js --fix",
+    "node backend/node_modules/prettier/bin/prettier.cjs --config backend/.prettierrc --write"
+  ],
+  "frontend/src/**/*.{js,jsx}": [
+    "node frontend/node_modules/eslint/bin/eslint.js --config frontend/eslint.config.js --fix"
+  ]
+}
 }

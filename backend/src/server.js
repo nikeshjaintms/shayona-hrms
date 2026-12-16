@@ -1,45 +1,62 @@
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
+const { env } = require("./config/env");
+const { closePool, connectDatabase } = require("./config/db");
+const { logger } = require("./config/logger");
+const { runMigrations } = require("./config/migrator");
+const { app } = require("./app");
+const authService = require("./services/authService");
 
-const { BRAND_THEME } = require("./config/theme");
+async function initializeServer() {
+  await connectDatabase();
+  await runMigrations();
+  if (env.seedDefaultUsers) {
+    await authService.seedDefaultUsers();
+  }
+}
 
-const app = express();
+let activeServer = null;
+let isShuttingDown = false;
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_ORIGIN || ["http://localhost:5173", "http://127.0.0.1:5173"],
-    credentials: true
-  })
-);
-app.use(express.json());
+async function shutdownServer(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
 
-app.get("/", (req, res) => {
-  res.json({
-    success: true,
-    message: "Shayona Glass Decor HRMS Node.js API is running"
-  });
-});
+  logger.info({ signal }, "Received shutdown signal, closing server");
 
-app.get("/api/health", (req, res) => {
-  res.json({
-    success: true,
-    service: "Shayona Glass Decor HRMS API",
-    status: "connected",
-    timestamp: new Date().toISOString(),
-    version: BRAND_THEME.version
-  });
-});
+  const forceExitTimer = setTimeout(() => {
+    logger.error("Forced exit after graceful shutdown timeout");
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
 
-app.get("/api/theme", (req, res) => {
-  res.json({
-    success: true,
-    theme: BRAND_THEME
-  });
-});
+  try {
+    if (activeServer) {
+      await new Promise((resolve, reject) => {
+        activeServer.close((err) => (err ? reject(err) : resolve()));
+      });
+    }
+    await closePool();
+    clearTimeout(forceExitTimer);
+    logger.info("Server and database pool closed cleanly");
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, "Error during graceful shutdown");
+    process.exit(1);
+  }
+}
 
-const PORT = process.env.PORT || 5000;
+if (require.main === module) {
+  initializeServer()
+    .then(() => {
+      activeServer = app.listen(env.port, () => {
+        logger.info({ port: env.port }, "Shayona HRMS backend started");
+      });
+      process.on("SIGTERM", () => shutdownServer("SIGTERM"));
+      process.on("SIGINT", () => shutdownServer("SIGINT"));
+    })
+    .catch((error) => {
+      logger.fatal({ err: error }, "Failed to start Shayona HRMS backend");
+      process.exit(1);
+    });
+}
 
-app.listen(PORT, () => {
-  console.log(`Shayona HRMS backend running on port ${PORT}`);
-});
+module.exports = { app, initializeServer, shutdownServer };

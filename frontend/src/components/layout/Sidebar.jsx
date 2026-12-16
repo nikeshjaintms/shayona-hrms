@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Loader2, LogOut } from 'lucide-react';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -8,8 +8,8 @@ import {
   SheetDescription,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
-import { SIDEBAR_GROUPS } from '@/theme/themeConfig';
+import { cn } from '@/utils/cn';
+import { SIDEBAR_GROUPS } from '@/routes/routeConfig';
 
 function SidebarInner({
   activeItem,
@@ -17,6 +17,8 @@ function SidebarInner({
   isCollapsed,
   onToggleCollapse,
   showCollapseToggle = true,
+  onLogout,
+  isLoggingOut = false,
 }) {
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -110,30 +112,50 @@ function SidebarInner({
         ))}
       </nav>
 
-      {showCollapseToggle && (
-        <>
-          <Separator />
-          <div className="bg-[#f8fcfe] p-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onToggleCollapse}
-              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="h-9 w-full justify-center gap-2 text-xs font-semibold text-muted-foreground"
-            >
-              <ChevronLeft
-                className={cn(
-                  'h-4 w-4 transition-transform duration-200',
-                  isCollapsed && 'rotate-180'
-                )}
-              />
-              {!isCollapsed && <span>Collapse Menu</span>}
-            </Button>
-          </div>
-        </>
-      )}
+      <Separator />
+      <div className="flex flex-col gap-2 bg-[#f8fcfe] p-3">
+        {onLogout && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onLogout}
+            disabled={isLoggingOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className="h-9 w-full justify-center gap-2 border-brand-magenta/25 text-xs font-semibold text-brand-magenta hover:border-brand-magenta/50 hover:bg-brand-magenta/10 hover:text-brand-magenta"
+          >
+            {isLoggingOut ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <LogOut className="h-4 w-4" />
+            )}
+            {!isCollapsed && (
+              <span>{isLoggingOut ? 'Signing out...' : 'Sign Out'}</span>
+            )}
+          </Button>
+        )}
+
+        {showCollapseToggle && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onToggleCollapse}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="h-9 w-full justify-center gap-2 text-xs font-semibold text-muted-foreground"
+          >
+            <ChevronLeft
+              className={cn(
+                'h-4 w-4 transition-transform duration-200',
+                isCollapsed && 'rotate-180'
+              )}
+            />
+            {!isCollapsed && <span>Collapse Menu</span>}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -145,10 +167,17 @@ export function Sidebar({
   onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
+  onLogout,
+  isLoggingOut,
 }) {
   const handleMobileSelect = (id) => {
     onSelectItem(id);
     onCloseMobile();
+  };
+
+  const handleMobileLogout = () => {
+    onCloseMobile();
+    onLogout?.();
   };
 
   return (
@@ -164,6 +193,8 @@ export function Sidebar({
           onSelectItem={onSelectItem}
           isCollapsed={isCollapsed}
           onToggleCollapse={onToggleCollapse}
+          onLogout={onLogout}
+          isLoggingOut={isLoggingOut}
         />
       </aside>
 
@@ -183,6 +214,8 @@ export function Sidebar({
             onSelectItem={handleMobileSelect}
             isCollapsed={false}
             showCollapseToggle={false}
+            onLogout={handleMobileLogout}
+            isLoggingOut={isLoggingOut}
           />
         </SheetContent>
       </Sheet>
