@@ -101,6 +101,7 @@ describe("Employees Module (/api/employees)", () => {
     expect(optionsRes.status).toBe(200);
     expect(optionsRes.body.options.companies.length).toBeGreaterThan(0);
     expect(optionsRes.body.options.statesAndCities.Gujarat).toContain("Surat");
+    expect(optionsRes.body.options.designations).toEqual([]);
 
     expect((await agent.get("/api/employees?offset=-1")).status).toBe(400);
   });
@@ -208,11 +209,24 @@ describe("Employees Module (/api/employees)", () => {
       mobile: "9876543211",
       categoryId: "03 - CONTRACTOR",
       contractorId,
+      designationId: "01 - STAFF",
       swipeCardNo: "11620995",
       joiningDate: "2026-12-16"
     });
     expect(minimalContractorRes.status).toBe(201);
     expect(minimalContractorRes.body.employee.userId).toBe("CON01");
+
+    const missingDesignation = await agent.post("/api/employees").send({
+      employeeCode: "CON04",
+      name: "Maheshbhai Gohil",
+      fatherName: "Dineshbhai Gohil",
+      mobile: "9876543211",
+      categoryId: "03 - CONTRACTOR",
+      contractorId,
+      swipeCardNo: "11620996",
+      joiningDate: "2026-12-16"
+    });
+    expect(missingDesignation.status).toBe(400);
 
     const contractorMissingSwipe = await agent.post("/api/employees").send({
       employeeCode: "CON03",

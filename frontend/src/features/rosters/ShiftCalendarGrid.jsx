@@ -2,7 +2,11 @@ import { memo } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SelectedDayRosterPanel } from './SelectedDayRosterPanel';
-import { getEmployeeShiftForDate, toIsoDateString } from './shiftCalendarUtils';
+import {
+  getRosterEntryShift,
+  groupRostersByDate,
+  toIsoDateString,
+} from './shiftCalendarUtils';
 
 const WEEKDAY_HEADERS = [
   'Sunday',
@@ -25,15 +29,16 @@ const CalendarDayCell = memo(function CalendarDayCell({
   inMonth,
   isToday,
   isSelected,
-  filteredEmployees,
-  rosterMap,
+  dayRosters,
   onSelectCell,
   onOpenQuickShiftModal,
 }) {
-  const entries = filteredEmployees.map((emp) => ({
-    emp,
-    shift: getEmployeeShiftForDate(emp, date, rosterMap),
-  }));
+  const entries = dayRosters
+    .map((entry) => ({
+      entry,
+      shift: getRosterEntryShift(entry),
+    }))
+    .filter((item) => item.shift);
   const visibleEntries = entries.slice(0, 3);
   const extraCount = entries.length - visibleEntries.length;
 
@@ -83,19 +88,22 @@ const CalendarDayCell = memo(function CalendarDayCell({
       </div>
 
       <div className="flex flex-1 flex-col gap-1">
-        {visibleEntries.map(({ emp, shift }) => (
-          <div
-            key={emp.id}
-            title={`${emp.name} (${emp.departmentName}) — ${shift.label}${shift.isOverride ? ' [Custom]' : ''}`}
-            className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${shift.badgeClass}`}
-          >
-            <span className="truncate">
-              {getShortFirstName(emp.name)}
-              {shift.isOverride ? ' *' : ''}
-            </span>
-            <span className="shrink-0 font-bold">{shift.shortLabel}</span>
-          </div>
-        ))}
+        {visibleEntries.map(({ entry, shift }) => {
+          const empName = entry.employeeName || entry.employeeCode || `Emp #${entry.employeeId}`;
+          return (
+            <div
+              key={entry.id}
+              title={`${empName}${entry.departmentName ? ` (${entry.departmentName})` : ''} — ${shift.label}${shift.isOverride ? ' [Custom]' : ''}`}
+              className={`flex items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${shift.badgeClass}`}
+            >
+              <span className="truncate">
+                {getShortFirstName(empName)}
+                {shift.isOverride ? ' *' : ''}
+              </span>
+              <span className="shrink-0 font-bold">{shift.shortLabel}</span>
+            </div>
+          );
+        })}
         {extraCount > 0 && (
           <span className="px-1 text-[10px] font-semibold text-primary">
             +{extraCount} more
@@ -109,7 +117,6 @@ const CalendarDayCell = memo(function CalendarDayCell({
 export function ShiftCalendarGrid({
   todayStr,
   selectedDateStr,
-  selectedDate,
   selectedDateFormatted,
   cursorYear,
   cursorMonth,
@@ -119,8 +126,7 @@ export function ShiftCalendarGrid({
   selectedDayNumber,
   calendarCells,
   employees,
-  filteredEmployees,
-  rosterMap,
+  rosters = [],
   dynamicDepartments,
   departmentFilter,
   employeeFilter,
@@ -136,6 +142,7 @@ export function ShiftCalendarGrid({
   onOpenQuickShiftModal,
   onResetOverride,
 }) {
+  const rostersByDate = groupRostersByDate(rosters);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -304,8 +311,7 @@ export function ShiftCalendarGrid({
                     inMonth={inMonth}
                     isToday={iso === todayStr}
                     isSelected={iso === selectedDateStr}
-                    filteredEmployees={filteredEmployees}
-                    rosterMap={rosterMap}
+                    dayRosters={rostersByDate.get(iso) || []}
                     onSelectCell={onSelectCell}
                     onOpenQuickShiftModal={onOpenQuickShiftModal}
                   />
@@ -317,11 +323,10 @@ export function ShiftCalendarGrid({
       </div>
 
       <SelectedDayRosterPanel
-        selectedDate={selectedDate}
         selectedDateStr={selectedDateStr}
         selectedDateFormatted={selectedDateFormatted}
-        filteredEmployees={filteredEmployees}
-        rosterMap={rosterMap}
+        dayRosters={rostersByDate.get(selectedDateStr) || []}
+        employees={employees}
         onOpenQuickShiftModal={onOpenQuickShiftModal}
         onResetOverride={onResetOverride}
       />

@@ -130,13 +130,10 @@ async function getMasterOptions() {
             label: `${department.departmentCode} - ${department.departmentName}`
           }))
         : masterData.departments,
-    designations:
-      designations.length > 0
-        ? designations.map((designation) => ({
-            id: String(designation.id),
-            label: `${designation.designationCode} - ${designation.designationName}`
-          }))
-        : masterData.designations
+    designations: designations.map((designation) => ({
+      id: String(designation.id),
+      label: `${designation.designationCode} - ${designation.designationName}`
+    }))
   };
 }
 

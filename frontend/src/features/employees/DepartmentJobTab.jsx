@@ -79,6 +79,13 @@ export function DepartmentJobTab({
                 Boolean(fieldErrors[cfg.idField])
               )}
             >
+              {cfg.idField === 'designationId' && !formData[cfg.idField] && (
+                <option value="">
+                  {cfg.options.length > 0
+                    ? 'Select designation...'
+                    : 'No active designations in Designation Master'}
+                </option>
+              )}
               {formData[cfg.idField] &&
                 !cfg.options.some(
                   (option) => option.id === formData[cfg.idField]

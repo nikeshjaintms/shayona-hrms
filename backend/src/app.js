@@ -15,6 +15,7 @@ const { sendSuccess } = require("./utils/response");
 const authRoutes = require("./routes/authRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
 const rosterRoutes = require("./routes/rosterRoutes");
+const attendanceRoutes = require("./routes/attendanceRoutes");
 const contractorRoutes = require("./routes/contractorRoutes");
 const departmentRoutes = require("./routes/departmentRoutes");
 const designationRoutes = require("./routes/designationRoutes");
@@ -80,6 +81,7 @@ app.get("/api/theme", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/rosters", rosterRoutes);
+app.use("/api/attendance", attendanceRoutes);
 app.use("/api/contractors", contractorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);

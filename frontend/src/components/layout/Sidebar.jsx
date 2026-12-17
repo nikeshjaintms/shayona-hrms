@@ -13,6 +13,7 @@ import { SIDEBAR_GROUPS } from '@/routes/routeConfig';
 
 function SidebarInner({
   activeItem,
+  user,
   onSelectItem,
   isCollapsed,
   onToggleCollapse,
@@ -58,7 +59,13 @@ function SidebarInner({
             )}
 
             <ul className="flex flex-col gap-1">
-              {group.items.map((item) => {
+              {group.items
+                .filter(
+                  (item) =>
+                    !item.allowedRoles ||
+                    item.allowedRoles.includes(String(user?.role || '').toLowerCase())
+                )
+                .map((item) => {
                 const Icon = item.icon;
                 const isActive = activeItem === item.id;
 
@@ -162,6 +169,7 @@ function SidebarInner({
 
 export function Sidebar({
   activeItem,
+  user,
   onSelectItem,
   isCollapsed,
   onToggleCollapse,
@@ -190,6 +198,7 @@ export function Sidebar({
       >
         <SidebarInner
           activeItem={activeItem}
+          user={user}
           onSelectItem={onSelectItem}
           isCollapsed={isCollapsed}
           onToggleCollapse={onToggleCollapse}
@@ -211,6 +220,7 @@ export function Sidebar({
           </SheetDescription>
           <SidebarInner
             activeItem={activeItem}
+            user={user}
             onSelectItem={handleMobileSelect}
             isCollapsed={false}
             showCollapseToggle={false}

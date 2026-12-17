@@ -1,4 +1,10 @@
-import { BriefcaseBusiness, HardHat, LayoutGrid, Users } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  CalendarCheck2,
+  HardHat,
+  LayoutGrid,
+  Users,
+} from 'lucide-react';
 import { ROUTE_PATHS, ROUTES } from '@/constants/appConstants';
 
 export { ROUTES, ROUTE_PATHS };
@@ -14,6 +20,12 @@ export const SIDEBAR_GROUPS = [
       { id: ROUTES.DESIGNATIONS, label: 'Designation Master', icon: BriefcaseBusiness },
       { id: ROUTES.CONTRACTORS, label: 'Contractor Master', icon: HardHat },
       { id: ROUTES.EMPLOYEES, label: 'Employees', icon: Users },
+      {
+        id: ROUTES.ATTENDANCE,
+        label: 'Attendance',
+        icon: CalendarCheck2,
+        allowedRoles: ['admin', 'hr'],
+      },
     ],
   },
 ];

@@ -27,6 +27,7 @@ export function AppLayout({
 
       <Sidebar
         activeItem={activeItem}
+        user={user}
         onSelectItem={onSelectItem}
         isCollapsed={isCollapsed}
         onToggleCollapse={() => setIsCollapsed((prev) => !prev)}

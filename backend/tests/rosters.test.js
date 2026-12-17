@@ -179,4 +179,122 @@ describe("Shift Rosters Module (/api/rosters)", () => {
     );
     expect(delMissingQuery.status).toBe(404);
   });
+
+  it("supports backend roster calendar & matrix showing only dates with attendance or overrides", async () => {
+    const emptyMatrix = await agent.get(
+      "/api/rosters/matrix?year=2026&month=3&page=1&limit=10"
+    );
+    expect(emptyMatrix.status).toBe(200);
+    expect(emptyMatrix.body.employees).toEqual([]);
+    expect(emptyMatrix.body.rosters).toEqual([]);
+    expect(emptyMatrix.body.pagination).toEqual({
+      total: 0,
+      page: 1,
+      limit: 10,
+      totalPages: 1
+    });
+
+    const emp1 = await agent.post("/api/employees").send(
+      buildValidEmployee({
+        employeeCode: "E001",
+        name: "Aarav Mehta",
+        departmentName: "STAFF",
+        shift1: "Morning (06:00 - 14:00)"
+      })
+    );
+    const emp2 = await agent.post("/api/employees").send(
+      buildValidEmployee({
+        employeeCode: "E002",
+        userId: "E002",
+        name: "Priya Sharma",
+        departmentName: "COATING",
+        shiftType: "G",
+        shift1: "General (09:00 - 18:00)"
+      })
+    );
+
+    // Record attendance punches only on Dec 16 & Dec 17 for both employees
+    for (const empId of [emp1.body.employee.id, emp2.body.employee.id]) {
+      await agent.post("/api/attendance/manual").send({
+        employeeId: empId,
+        date: "2026-12-16",
+        checkIn: "09:00",
+        checkOut: "18:00"
+      });
+      await agent.post("/api/attendance/manual").send({
+        employeeId: empId,
+        date: "2026-12-17",
+        checkIn: "09:00",
+        checkOut: "18:00"
+      });
+    }
+
+    // Add a custom roster override on Dec 11 for Priya
+    await agent.post("/api/rosters").send({
+      employeeId: emp2.body.employee.id,
+      shiftKey: "night",
+      date: "2026-12-11",
+      note: "Night override"
+    });
+
+    // March 2026 has no attendance and no roster overrides -> empty
+    const marchMatrix = await agent.get(
+      "/api/rosters/matrix?year=2026&month=3&page=1&limit=10"
+    );
+    expect(marchMatrix.status).toBe(200);
+    expect(marchMatrix.body.employees).toEqual([]);
+    expect(marchMatrix.body.rosters).toEqual([]);
+
+    const marchCalendar = await agent.get(
+      "/api/rosters/calendar?year=2026&month=3"
+    );
+    expect(marchCalendar.status).toBe(200);
+    expect(marchCalendar.body.rosters).toEqual([]);
+
+    // December 2026 page 1 (Aarav) shows ONLY Dec 16 & Dec 17
+    const decPage1 = await agent.get(
+      "/api/rosters/matrix?year=2026&month=12&page=1&limit=1"
+    );
+    expect(decPage1.status).toBe(200);
+    expect(decPage1.body.employees.map((e) => e.employeeCode)).toEqual([
+      "E001"
+    ]);
+    expect(decPage1.body.rosters.map((r) => r.date)).toEqual([
+      "2026-12-16",
+      "2026-12-17"
+    ]);
+    expect(decPage1.body.pagination).toEqual({
+      total: 2,
+      page: 1,
+      limit: 1,
+      totalPages: 2
+    });
+
+    // Search Priya shows Dec 11 override + Dec 16 & Dec 17 attendance dates
+    const decSearch = await agent.get(
+      "/api/rosters/matrix?year=2026&month=12&search=Priya&page=1&limit=10"
+    );
+    expect(decSearch.status).toBe(200);
+    expect(decSearch.body.employees.map((e) => e.employeeCode)).toEqual([
+      "E002"
+    ]);
+    expect(decSearch.body.rosters.map((r) => r.date)).toEqual([
+      "2026-12-11",
+      "2026-12-16",
+      "2026-12-17"
+    ]);
+    expect(decSearch.body.rosters[0].shiftKey).toBe("night");
+    expect(decSearch.body.rosters[0].isOverride).toBe(true);
+    expect(decSearch.body.rosters[1].shiftKey).toBe("general");
+    expect(decSearch.body.rosters[1].isOverride).toBe(false);
+
+    const filteredCalendar = await agent.get(
+      `/api/rosters/calendar?year=2026&month=12&employeeId=${emp1.body.employee.id}`
+    );
+    expect(filteredCalendar.status).toBe(200);
+    expect(filteredCalendar.body.rosters.map((r) => r.date)).toEqual([
+      "2026-12-16",
+      "2026-12-17"
+    ]);
+  });
 });

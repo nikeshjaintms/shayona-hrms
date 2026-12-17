@@ -93,7 +93,7 @@ Copy-Item .env.example .env
 # Edit .env with your MySQL credentials and a strong JWT_SECRET
 npm run dev
 ```
-The backend initializes the `shayona_hrms` database, creates tables (`users`, `contractors`, `employees`, `shift_rosters`), seeds initial user accounts (`users` table only) if empty, and starts on port `5000`.
+The backend initializes the `shayona_hrms` database, creates tables (`users`, `contractors`, `employees`, `shift_rosters`, `attendance_punches`), seeds initial user accounts (`users` table only) if empty, and starts on port `5000`.
 
 ### 3. Frontend Setup
 ```powershell
@@ -155,7 +155,7 @@ VITE_API_URL=
 
 ## API Reference
 
-All protected routes require a valid `shayona_token` `httpOnly` cookie set by login. Write/delete operations across Employees, Contractors, and Shift Rosters are restricted to `admin` and `hr` roles (`403 Forbidden` for `employee`).
+All protected routes require a valid `shayona_token` `httpOnly` cookie set by login. Attendance access and write/delete operations across Employees, Contractors, and Shift Rosters are restricted to `admin` and `hr` roles (`403 Forbidden` for `employee`).
 
 ### System, Static Uploads & Auth (`/api`, `/uploads`)
 | Method | Endpoint | Auth | Description |
@@ -199,6 +199,23 @@ All protected routes require a valid `shayona_token` `httpOnly` cookie set by lo
 | `POST` | `/api/rosters` | Admin / HR | Transactional upsert for single date or date range (max 62 days) |
 | `DELETE` | `/api/rosters/:id` | Admin / HR | Remove roster override by ID |
 | `DELETE` | `/api/rosters` | Admin / HR | Remove roster override by `?employeeId=&date=` |
+
+### Attendance (`/api/attendance`)
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :---: | :--- |
+| `GET` | `/api/attendance?date=YYYY-MM-DD` | Admin / HR | Daily employee punch summary with search and pagination |
+| `GET` | `/api/attendance/punches?employeeId=&date=YYYY-MM-DD` | Admin / HR | List an employee's individual punch records for a date |
+| `PATCH` | `/api/attendance/punches/:punchId` | Admin / HR | Edit an individual punch (`{ date, time }`) |
+| `DELETE` | `/api/attendance/punches/:punchId` | Admin / HR | Delete an individual punch |
+| `DELETE` | `/api/attendance/punches/pair?punchInId=&punchOutId=` | Admin / HR | Delete two consecutive punches as an In/Out pair |
+| `DELETE` | `/api/attendance/punches?employeeId=&date=YYYY-MM-DD` | Admin / HR | Delete all punches for one employee on the selected date |
+| `GET` | `/api/attendance/template?date=YYYY-MM-DD` | Admin / HR | Download an Excel template prefilled with all employees and formulas for break times |
+| `POST` | `/api/attendance/import-workbook` | Admin / HR | Import punch times from the downloaded `.xlsx` attendance template |
+| `POST` | `/api/attendance/import` | Admin / HR | Import a multipart CSV (`attendanceCsv`) with mapped employee/timestamp columns; supports employee code or swipe card, YMD/DMY/MDY dates, and ignores duplicate employee timestamps |
+| `POST` | `/api/attendance/manual` | Admin / HR | Add up to four manual punch-in/out pairs for an employee/date; existing punches are retained and duplicate timestamps are ignored |
+
+Attendance import keeps raw punch timestamps and summarizes each calendar day using the first and last punch. Invalid/unmatched rows are skipped and reported. Punches are stored as local device times; late/absence rules are not inferred.
+The Attendance screen downloads an employee workbook for the selected date, including active, inactive, and resigned employees, four punch-in/out pairs, and formulas for first break-out, break-in, and total break duration. Fill the punch columns and upload the `.xlsx` workbook in Attendance; break formula columns are not imported. Workbook punches are labeled Excel, CSV imports Device, and manual entries Manual. Manual attendance supports up to four punch pairs, and a final check-out can be recorded on the next calendar day. In attendance punch management, HR/admin users can delete one punch, a consecutive In/Out pair, or all punches for the selected employee/date.
 
 ---
 

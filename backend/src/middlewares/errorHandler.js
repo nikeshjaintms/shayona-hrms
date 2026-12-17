@@ -9,9 +9,15 @@ function errorHandler(err, req, res, _next) {
   }
 
   if (err instanceof multer.MulterError) {
+    const isAttendanceCsv = err.field === "attendanceCsv";
+    const isAttendanceWorkbook = err.field === "attendanceWorkbook";
     const message =
       err.code === "LIMIT_FILE_SIZE"
-        ? "Photo size must be under 2 MB"
+        ? isAttendanceCsv
+          ? "Attendance CSV file must be 4 MB or smaller"
+          : isAttendanceWorkbook
+            ? "Attendance workbook must be 10 MB or smaller"
+            : "Photo size must be under 2 MB"
         : err.message || "File upload error";
     return res.status(400).json({
       success: false,

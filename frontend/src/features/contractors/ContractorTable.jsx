@@ -196,6 +196,8 @@ export function ContractorTable({
         <DataTable
           columns={columns}
           rows={contractors}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading contractors..."
           errorMessage={errorMessage}

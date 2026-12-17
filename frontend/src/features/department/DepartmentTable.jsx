@@ -165,6 +165,8 @@ export function DepartmentTable({
         <DataTable
           columns={columns}
           rows={departments}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading Departments..."
           errorMessage={errorMessage}

@@ -3,6 +3,8 @@ import {
   getEmployeeShiftForDate,
   getMonthCalendarCells,
   getMonthDates,
+  getRecordedShiftForDate,
+  groupRostersByDate,
   parseIsoDateLocal,
   toIsoDateString,
 } from '@/features/rosters/shiftCalendarUtils';
@@ -102,5 +104,29 @@ describe('shiftCalendarUtils', () => {
     );
     expect(inactiveShift.key).toBe('inactive');
     expect(inactiveShift.isWorking).toBe(false);
+  });
+
+  it('returns null for dates without recorded backend roster data', () => {
+    const rosters = [
+      {
+        id: '99',
+        employeeId: '10',
+        date: '2026-03-10',
+        shiftKey: 'morning',
+        shiftType: 'R',
+        note: 'Morning shift',
+      },
+    ];
+    const rosterMap = buildRosterLookupMap(rosters);
+    const byDate = groupRostersByDate(rosters);
+
+    expect(
+      getRecordedShiftForDate('10', parseIsoDateLocal('2026-03-10'), rosterMap)?.key
+    ).toBe('morning');
+    expect(
+      getRecordedShiftForDate('10', parseIsoDateLocal('2026-03-11'), rosterMap)
+    ).toBeNull();
+    expect(byDate.get('2026-03-10')).toHaveLength(1);
+    expect(byDate.get('2026-03-11')).toBeUndefined();
   });
 });

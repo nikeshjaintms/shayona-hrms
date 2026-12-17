@@ -10,10 +10,37 @@ const list = asyncHandler(async (req, res) => {
     month: req.query.month,
     startDate: req.query.startDate,
     endDate: req.query.endDate,
+    department: req.query.department || "",
+    employeeId: req.query.employeeId || "",
     limit,
     offset
   });
   return sendSuccess(res, { rosters });
+});
+
+const calendar = asyncHandler(async (req, res) => {
+  const rosters = await rosterService.listRosterCalendar({
+    year: req.query.year,
+    month: req.query.month,
+    department: req.query.department || "",
+    employeeId: req.query.employeeId || ""
+  });
+  return sendSuccess(res, { rosters });
+});
+
+const matrix = asyncHandler(async (req, res) => {
+  const { limit, offset, page } = parsePagination(req.query);
+  const result = await rosterService.listRosterMatrix({
+    year: req.query.year,
+    month: req.query.month,
+    search: req.query.search || "",
+    department: req.query.department || "",
+    employeeId: req.query.employeeId || "",
+    limit,
+    offset,
+    page
+  });
+  return sendSuccess(res, result);
 });
 
 const upsert = asyncHandler(async (req, res) => {
@@ -42,6 +69,8 @@ const remove = asyncHandler(async (req, res) => {
 
 module.exports = {
   list,
+  calendar,
+  matrix,
   upsert,
   remove
 };

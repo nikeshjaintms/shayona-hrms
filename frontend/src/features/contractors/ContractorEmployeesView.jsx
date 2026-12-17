@@ -190,6 +190,8 @@ export function ContractorEmployeesView({
         <DataTable
           columns={columns}
           rows={employees}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading assigned employees..."
           errorMessage={errorMessage}

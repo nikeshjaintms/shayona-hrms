@@ -49,6 +49,7 @@ export const baseApi = createApi({
     'Employee',
     'Contractor',
     'Roster',
+    'Attendance',
     'MasterOptions',
     'department',
     'Designation',

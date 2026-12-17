@@ -155,6 +155,8 @@ export function DesignationTable({
         <DataTable
           columns={columns}
           rows={designations}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading Designations..."
           errorMessage={errorMessage}

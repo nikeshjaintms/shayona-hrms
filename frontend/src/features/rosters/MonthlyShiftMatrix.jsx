@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { DataTable, DataTablePagination } from '@/components/ui/table';
 import {
   SHIFT_META,
-  getEmployeeShiftForDate,
+  getRecordedShiftForDate,
   toIsoDateString,
 } from './shiftCalendarUtils';
 
@@ -40,16 +40,8 @@ export function MonthlyShiftMatrix({
   onOpenQuickShiftModal,
 }) {
   const monthYearLabel = `${monthNames[cursorMonth]} ${cursorYear}`;
-  const startOffset = (Math.max(1, page) - 1) * pageSize;
 
   const columns = [
-    {
-      key: 'sr',
-      header: 'SR NO.',
-      headerClassName: 'w-16 px-3 py-2.5',
-      cellClassName: 'px-3 py-2.5 font-medium text-muted-foreground',
-      render: (_emp, idx) => startOffset + idx + 1,
-    },
     {
       key: 'employee',
       header: 'EMPLOYEE',
@@ -81,7 +73,20 @@ export function MonthlyShiftMatrix({
       cellClassName: 'px-1 py-2 text-center',
       render: (emp) => {
         const iso = toIsoDateString(date);
-        const shift = getEmployeeShiftForDate(emp, date, rosterMap);
+        const shift = getRecordedShiftForDate(emp.id, date, rosterMap);
+        if (!shift) {
+          return (
+            <button
+              type="button"
+              onClick={() => onOpenQuickShiftModal(iso, emp)}
+              aria-label={`Assign ${emp.name} shift on ${iso}`}
+              title={`${emp.name} (${date.toLocaleDateString('en-IN')}): No shift assigned — click to assign`}
+              className="inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md border border-dashed border-border/70 px-1 text-[10px] font-medium text-muted-foreground/60 hover:border-primary/40 hover:text-primary"
+            >
+              —
+            </button>
+          );
+        }
         return (
           <button
             type="button"
@@ -181,11 +186,13 @@ export function MonthlyShiftMatrix({
         <DataTable
           columns={columns}
           rows={employees}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading matrix..."
           errorMessage={errorMessage}
           onRetry={onRetry}
-          emptyText="No employee records found."
+          emptyText={`No shift roster records found for ${monthYearLabel}.`}
           tableClassName="text-xs"
           headerRowClassName="bg-[#f8fcfe] text-[11px]"
         />

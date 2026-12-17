@@ -154,6 +154,42 @@ export function buildRosterLookupMap(rosters = []) {
   return map;
 }
 
+export function getRosterEntryShift(entry) {
+  if (!entry || !SHIFT_META[entry.shiftKey]) return null;
+  const meta = SHIFT_META[entry.shiftKey];
+  const isOverride = Boolean(entry.isOverride);
+  return {
+    ...meta,
+    reason: entry.note || meta.time,
+    isWorking: entry.shiftKey !== 'off',
+    isOverride,
+    rosterId: isOverride ? entry.id : null,
+    note: entry.note || '',
+    shiftType: entry.shiftType || 'F',
+  };
+}
+
+export function getRecordedShiftForDate(employeeId, date, rosterMap = null) {
+  if (!rosterMap || !employeeId) return null;
+  const dateStr = typeof date === 'string' ? date : toIsoDateString(date);
+  const entry = rosterMap.get(`${employeeId}::${dateStr}`);
+  return getRosterEntryShift(entry);
+}
+
+export function groupRostersByDate(rosters = []) {
+  const byDate = new Map();
+  for (const entry of rosters) {
+    if (!entry?.date) continue;
+    const list = byDate.get(entry.date);
+    if (list) {
+      list.push(entry);
+    } else {
+      byDate.set(entry.date, [entry]);
+    }
+  }
+  return byDate;
+}
+
 export function getEmployeeShiftForDate(employee, date, rosterMap = null) {
   const dateStr = toIsoDateString(date);
 

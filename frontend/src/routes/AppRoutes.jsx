@@ -1,51 +1,57 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { PageSkeleton } from '@/components/ui/PageSkeleton';
-import {
-  useGetHealthQuery,
-  useLogoutMutation,
-} from '@/features/auth/authApi';
-import { confirmDiscardChanges } from '@/utils/confirmUnsavedChanges';
+import { Suspense, lazy, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { AppLayout } from "@/components/layout/AppLayout";
+import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { useGetHealthQuery, useLogoutMutation } from "@/features/auth/authApi";
+import { confirmDiscardChanges } from "@/utils/confirmUnsavedChanges";
 import {
   ROUTES,
   getPathForRoute,
   getRouteFromLocation,
   getRouteLabel,
-} from './routeConfig';
+} from "./routeConfig";
 
 const ShiftDashboardPage = lazy(() =>
-  import('@/features/rosters/ShiftDashboardPage').then((m) => ({
+  import("@/features/rosters/ShiftDashboardPage").then((m) => ({
     default: m.ShiftDashboardPage,
-  }))
+  })),
 );
 
 const EmployeesPage = lazy(() =>
-  import('@/features/employees/EmployeesPage').then((m) => ({
+  import("@/features/employees/EmployeesPage").then((m) => ({
     default: m.EmployeesPage,
-  }))
+  })),
 );
 
 const ContractorsPage = lazy(() =>
-  import('@/features/contractors/ContractorsPage').then((m) => ({
+  import("@/features/contractors/ContractorsPage").then((m) => ({
     default: m.ContractorsPage,
-  }))
+  })),
 );
 
 const DepartmentsPage = lazy(() =>
-  import('@/features/department/DepartmentsPage').then((m) => ({
+  import("@/features/department/DepartmentsPage").then((m) => ({
     default: m.DepartmentsPage,
-  }))
+  })),
 );
 
 const DesignationsPage = lazy(() =>
-  import('@/features/designation/DesignationPage').then((m) => ({
+  import("@/features/designation/DesignationPage").then((m) => ({
     default: m.DesignationsPage,
-  }))
+  })),
+);
+
+const AttendancePage = lazy(() =>
+  import("@/features/attendance/AttendancePage").then((m) => ({
+    default: m.AttendancePage,
+  })),
 );
 
 export function AppRoutes() {
   const user = useSelector((state) => state.auth.user);
+  const canAccessAttendance = ["admin", "hr"].includes(
+    String(user?.role || "").toLowerCase(),
+  );
   const { data: healthData, isLoading: isCheckingHealth } = useGetHealthQuery();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
@@ -53,30 +59,40 @@ export function AppRoutes() {
   const [preselectedContractor, setPreselectedContractor] = useState(null);
 
   const [hasUnsavedEmployeeForm, setHasUnsavedEmployeeForm] = useState(false);
+  const activeView =
+    activeItem === ROUTES.ATTENDANCE && user?.role && !canAccessAttendance
+      ? ROUTES.OVERVIEW
+      : activeItem;
 
   useEffect(() => {
     const handlePopState = () => {
       setPreselectedContractor(null);
       setActiveItem(getRouteFromLocation());
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   const apiStatus = isCheckingHealth
-    ? 'checking'
-    : healthData?.status === 'connected'
-      ? 'connected'
-      : 'standby';
+    ? "checking"
+    : healthData?.status === "connected"
+      ? "connected"
+      : "standby";
 
   const navigateTo = (nextRoute, { replace = false } = {}) => {
     const targetPath = getPathForRoute(nextRoute);
     if (window.location.pathname !== targetPath) {
-      if (replace) window.history.replaceState(null, '', targetPath);
-      else window.history.pushState(null, '', targetPath);
+      if (replace) window.history.replaceState(null, "", targetPath);
+      else window.history.pushState(null, "", targetPath);
     }
     setActiveItem(nextRoute);
   };
+
+  useEffect(() => {
+    if (activeView !== activeItem) {
+      window.history.replaceState(null, "", getPathForRoute(activeView));
+    }
+  }, [activeItem, activeView]);
 
   const handleSelectRoute = (nextRoute) => {
     if (
@@ -105,8 +121,8 @@ export function AppRoutes() {
 
   return (
     <AppLayout
-      activeItem={activeItem}
-      activeLabel={getRouteLabel(activeItem)}
+      activeItem={activeView}
+      activeLabel={getRouteLabel(activeView)}
       onSelectItem={handleSelectRoute}
       apiStatus={apiStatus}
       user={user}
@@ -114,15 +130,16 @@ export function AppRoutes() {
       isLoggingOut={isLoggingOut}
     >
       <Suspense fallback={<PageSkeleton />}>
-        {activeItem === ROUTES.OVERVIEW && (
+        {activeView === ROUTES.OVERVIEW && (
           <ShiftDashboardPage
             onOpenEmployees={() => handleSelectRoute(ROUTES.EMPLOYEES)}
+            canAccessAttendance={canAccessAttendance}
           />
         )}
 
-        {activeItem === ROUTES.EMPLOYEES && (
+        {activeView === ROUTES.EMPLOYEES && (
           <EmployeesPage
-            key={preselectedContractor?.id || 'employees-default'}
+            key={preselectedContractor?.id || "employees-default"}
             initialContractor={preselectedContractor}
             onClearInitialContractor={() => setPreselectedContractor(null)}
             onOpenContractors={() => handleSelectRoute(ROUTES.CONTRACTORS)}
@@ -130,17 +147,18 @@ export function AppRoutes() {
           />
         )}
 
-        {activeItem === ROUTES.CONTRACTORS && (
+        {activeView === ROUTES.CONTRACTORS && (
           <ContractorsPage
             onAddEmployeeForContractor={handleAddEmployeeForContractor}
           />
         )}
 
-          {activeItem === ROUTES.DEPARTMENTS && (
-            <DepartmentsPage />
-        )}
+        {activeView === ROUTES.DEPARTMENTS && <DepartmentsPage />}
 
-          {activeItem === ROUTES.DESIGNATIONS && <DesignationsPage />}
+        {activeView === ROUTES.DESIGNATIONS && <DesignationsPage />}
+        {activeView === ROUTES.ATTENDANCE && canAccessAttendance && (
+          <AttendancePage />
+        )}
       </Suspense>
     </AppLayout>
   );

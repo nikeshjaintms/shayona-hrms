@@ -359,6 +359,8 @@ export function EmployeeDirectoryTable({
         <DataTable
           columns={columns}
           rows={employees}
+          page={page}
+          pageSize={pageSize}
           isLoading={isLoading}
           loadingText="Loading employees..."
           errorMessage={errorMessage}

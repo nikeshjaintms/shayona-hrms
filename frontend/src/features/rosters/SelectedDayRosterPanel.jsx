@@ -1,7 +1,7 @@
 import { Plus, RotateCcw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SHIFT_META, getEmployeeShiftForDate } from './shiftCalendarUtils';
+import { SHIFT_META, getRosterEntryShift } from './shiftCalendarUtils';
 
 const ROSTER_GROUPS_ORDER = [
   'morning',
@@ -15,20 +15,33 @@ const ROSTER_GROUPS_ORDER = [
 ];
 
 export function SelectedDayRosterPanel({
-  selectedDate,
   selectedDateStr,
   selectedDateFormatted,
-  filteredEmployees,
-  rosterMap,
+  dayRosters = [],
+  employees = [],
   onOpenQuickShiftModal,
   onResetOverride,
 }) {
+  const employeeById = new Map(employees.map((emp) => [String(emp.id), emp]));
   const groups = {};
   for (const key of ROSTER_GROUPS_ORDER) groups[key] = [];
-  for (const emp of filteredEmployees) {
-    const shift = getEmployeeShiftForDate(emp, selectedDate, rosterMap);
-    groups[shift.key]?.push({ employee: emp, shift });
+
+  for (const entry of dayRosters) {
+    const shift = getRosterEntryShift(entry);
+    if (!shift) continue;
+    const emp = employeeById.get(String(entry.employeeId)) || {
+      id: entry.employeeId,
+      employeeCode: entry.employeeCode || '',
+      name: entry.employeeName || `Employee #${entry.employeeId}`,
+      departmentName: entry.departmentName || '',
+    };
+    groups[shift.key]?.push({ employee: emp, entry, shift });
   }
+
+  const totalRecorded = ROSTER_GROUPS_ORDER.reduce(
+    (sum, key) => sum + (groups[key]?.length || 0),
+    0
+  );
 
   return (
     <div className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
@@ -54,9 +67,9 @@ export function SelectedDayRosterPanel({
         </Button>
       </div>
 
-      {filteredEmployees.length === 0 ? (
+      {totalRecorded === 0 ? (
         <p className="py-4 text-center text-xs text-muted-foreground">
-          No employees match the selected filters.
+          No shift records for this date.
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -84,9 +97,9 @@ export function SelectedDayRosterPanel({
                   </div>
 
                   <div className="space-y-1.5">
-                    {items.map(({ employee, shift }) => (
+                    {items.map(({ employee, entry, shift }) => (
                       <div
-                        key={employee.id}
+                        key={entry.id}
                         className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-2.5 py-1.5"
                       >
                         <div className="min-w-0">
@@ -102,7 +115,10 @@ export function SelectedDayRosterPanel({
                             )}
                           </div>
                           <div className="truncate text-[11px] text-muted-foreground">
-                            {employee.employeeCode} · {employee.departmentName}
+                            {employee.employeeCode}
+                            {employee.departmentName
+                              ? ` · ${employee.departmentName}`
+                              : ''}
                             {shift.note ? ` · ${shift.note}` : ''}
                           </div>
                         </div>

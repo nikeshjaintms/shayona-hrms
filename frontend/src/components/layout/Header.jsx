@@ -1,4 +1,4 @@
-import { Bell, Loader2, LogOut, Menu, Search } from 'lucide-react';
+import { Bell, Menu, Search } from 'lucide-react';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,8 +23,6 @@ export function Header({
   activeLabel,
   onOpenMobileMenu,
   user,
-  onLogout,
-  isLoggingOut = false,
 }) {
   const initials = getUserInitials(user?.name);
   const displayName = user?.name || 'HR Admin';
@@ -104,26 +102,6 @@ export function Header({
             </span>
           </div>
         </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onLogout}
-          disabled={isLoggingOut}
-          aria-label="Logout"
-          title="Sign out of Shayona HRMS"
-          className="h-9 rounded-full border-brand-magenta/25 px-3 text-xs font-semibold text-brand-magenta hover:border-brand-magenta/50 hover:bg-brand-magenta/10 hover:text-brand-magenta"
-        >
-          {isLoggingOut ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <LogOut className="h-4 w-4" />
-          )}
-          <span className="hidden sm:inline">
-            {isLoggingOut ? 'Signing out...' : 'Logout'}
-          </span>
-        </Button>
       </div>
     </header>
   );

@@ -144,4 +144,35 @@ describe('EmployeeFormView contractor mode', () => {
     expect(screen.getByLabelText(/date of birth/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/permanent address/i)).toBeInTheDocument();
   });
+
+  it('shows empty Designation placeholder when Designation Master has no active records', () => {
+    const emptyDesigMasterOptions = { ...masterOptions, designations: [] };
+    const defaults = getNextEmployeeDefaults([], emptyDesigMasterOptions);
+    expect(defaults.designationId).toBe('');
+
+    render(
+      <EmployeeFormView
+        formData={defaults}
+        masterOptions={emptyDesigMasterOptions}
+        mode="add"
+        employees={[]}
+        contractors={contractors}
+        selectedId={null}
+        isSaving={false}
+        isDeleting={false}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /department & job/i }));
+    const desigSelect = screen.getByLabelText(/^designation/i);
+    expect(desigSelect).toHaveValue('');
+    expect(
+      screen.getByRole('option', {
+        name: /no active designations in designation master/i,
+      })
+    ).toBeInTheDocument();
+  });
 });

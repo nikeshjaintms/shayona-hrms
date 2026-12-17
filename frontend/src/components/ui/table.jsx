@@ -12,6 +12,8 @@ import { cn } from '@/utils/cn';
 export function DataTable({
   columns,
   rows,
+  page = 1,
+  pageSize = 10,
   getRowKey = (row) => row.id,
   isLoading = false,
   loadingText = 'Loading records...',
@@ -22,7 +24,18 @@ export function DataTable({
   headerRowClassName = '',
   rowClassName = '',
 }) {
-  const colSpan = columns.length;
+  const serialNumberOffset = (Math.max(1, Number(page) || 1) - 1) * Number(pageSize || 10);
+  const tableColumns = [
+    {
+      key: 'serialNumber',
+      header: 'Sr. No.',
+      headerClassName: 'w-20',
+      cellClassName: 'w-20 font-medium text-muted-foreground',
+      render: (_row, index) => serialNumberOffset + index + 1,
+    },
+    ...columns,
+  ];
+  const colSpan = tableColumns.length;
 
   return (
     <div className="overflow-x-auto">
@@ -39,7 +52,7 @@ export function DataTable({
               headerRowClassName
             )}
           >
-            {columns.map((col) => (
+            {tableColumns.map((col) => (
               <th key={col.key} className={cn('px-4 py-3', col.headerClassName)}>
                 {col.header}
               </th>
@@ -101,7 +114,7 @@ export function DataTable({
                   rowClassName
                 )}
               >
-                {columns.map((col) => (
+                {tableColumns.map((col) => (
                   <td key={col.key} className={cn('px-4 py-3', col.cellClassName)}>
                     {col.render(row, idx)}
                   </td>

@@ -44,6 +44,7 @@ async function initTestDb() {
 
 async function clearDomainTables() {
   const pool = getPool();
+  await pool.query("DELETE FROM attendance_punches");
   await pool.query("DELETE FROM shift_rosters");
   await pool.query("DELETE FROM employees");
   await pool.query("DELETE FROM contractors");

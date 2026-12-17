@@ -12,6 +12,8 @@ const requireAdminOrHr = requireRole("admin", "hr");
 router.use(requireAuth);
 
 router.get("/", rosterController.list);
+router.get("/calendar", rosterController.calendar);
+router.get("/matrix", rosterController.matrix);
 router.post("/", requireAdminOrHr, validateRosterBody, rosterController.upsert);
 router.delete("/", requireAdminOrHr, rosterController.remove);
 router.delete(
