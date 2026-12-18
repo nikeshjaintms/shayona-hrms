@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { EmployeeAddressSection } from './EmployeeAddressSection';
 import { Field } from './EmployeeFormField';
@@ -192,17 +193,16 @@ export function PersonalDetailsTab({
               required
               error={fieldErrors.dateOfBirth}
             >
-              <Input
+              <DatePicker
                 id="emp-dob"
-                type="date"
+                ariaLabel="Date of Birth"
                 value={formData.dateOfBirth}
-                aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-                onChange={(e) =>
-                  onDateChange('dateOfBirth', 'dateOfBirthEnabled', e.target.value)
+                ariaInvalid={Boolean(fieldErrors.dateOfBirth)}
+                onChange={(nextDate) =>
+                  onDateChange('dateOfBirth', 'dateOfBirthEnabled', nextDate)
                 }
                 onBlur={() => onValidateField('dateOfBirth')}
                 disabled={!isEditing}
-                className={getControlClass('h-10', Boolean(fieldErrors.dateOfBirth))}
               />
             </Field>
 

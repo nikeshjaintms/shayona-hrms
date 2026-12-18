@@ -1,3 +1,4 @@
+const ExcelJS = require("exceljs");
 const {
   app,
   buildValidContractor,
@@ -101,6 +102,7 @@ describe("Employees Module (/api/employees)", () => {
     expect(optionsRes.status).toBe(200);
     expect(optionsRes.body.options.companies.length).toBeGreaterThan(0);
     expect(optionsRes.body.options.statesAndCities.Gujarat).toContain("Surat");
+    expect(optionsRes.body.options.departments).toEqual([]);
     expect(optionsRes.body.options.designations).toEqual([]);
 
     expect((await agent.get("/api/employees?offset=-1")).status).toBe(400);
@@ -209,12 +211,26 @@ describe("Employees Module (/api/employees)", () => {
       mobile: "9876543211",
       categoryId: "03 - CONTRACTOR",
       contractorId,
+      departmentId: "01 - STAFF",
       designationId: "01 - STAFF",
       swipeCardNo: "11620995",
       joiningDate: "2026-12-16"
     });
     expect(minimalContractorRes.status).toBe(201);
     expect(minimalContractorRes.body.employee.userId).toBe("CON01");
+
+    const missingDepartment = await agent.post("/api/employees").send({
+      employeeCode: "CON05",
+      name: "Maheshbhai Gohil",
+      fatherName: "Dineshbhai Gohil",
+      mobile: "9876543211",
+      categoryId: "03 - CONTRACTOR",
+      contractorId,
+      designationId: "01 - STAFF",
+      swipeCardNo: "11620997",
+      joiningDate: "2026-12-16"
+    });
+    expect(missingDepartment.status).toBe(400);
 
     const missingDesignation = await agent.post("/api/employees").send({
       employeeCode: "CON04",
@@ -223,6 +239,7 @@ describe("Employees Module (/api/employees)", () => {
       mobile: "9876543211",
       categoryId: "03 - CONTRACTOR",
       contractorId,
+      departmentId: "01 - STAFF",
       swipeCardNo: "11620996",
       joiningDate: "2026-12-16"
     });
@@ -425,5 +442,94 @@ describe("Employees Module (/api/employees)", () => {
     );
     expect(delRes.status).toBe(200);
     expect((await request(app).get(photoUrl)).status).toBe(404);
+  });
+
+  it("downloads an Excel template, imports employees from .xlsx, and exports error workbooks", async () => {
+    const parseBinary = (response, callback) => {
+      const chunks = [];
+      response.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+      response.on("end", () => callback(null, Buffer.concat(chunks)));
+    };
+
+    expect((await request(app).get("/api/employees/template")).status).toBe(
+      401
+    );
+    const employeeAgent = await createAuthedAgent("employee");
+    expect((await employeeAgent.get("/api/employees/template")).status).toBe(
+      403
+    );
+
+    const existingRes = await agent
+      .post("/api/employees")
+      .send(buildValidEmployee({ employeeCode: "0001", userId: "0001" }));
+    expect(existingRes.status).toBe(201);
+
+    const templateRes = await agent
+      .get("/api/employees/template")
+      .buffer(true)
+      .parse(parseBinary);
+    expect(templateRes.status).toBe(200);
+    expect(templateRes.headers["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    expect(templateRes.headers["content-disposition"]).toContain(
+      "shayona-emp-upload-template.xlsx"
+    );
+
+    const templateWb = new ExcelJS.Workbook();
+    await templateWb.xlsx.load(templateRes.body);
+    const sheet = templateWb.getWorksheet("Employees");
+    expect(sheet).toBeDefined();
+    expect(sheet.getRow(1).getCell(1).value).toBe("employeeCode");
+    expect(sheet.getRow(1).getCell(2).value).toBe("name");
+    expect(sheet.getRow(2).getCell(1).value).toBe("0001");
+
+    // Add a valid new employee row and an invalid row to the workbook
+    const headers = sheet.getRow(1).values.slice(1);
+    const validEmp = buildValidEmployee({
+      employeeCode: "0002",
+      userId: "0002",
+      name: "Excel Imported Employee",
+      email: "excel2@example.com",
+      swipeCardNo: "CARD-EXCEL-2"
+    });
+    sheet.addRow(headers.map((key) => validEmp[key] ?? ""));
+    const invalidEmp = buildValidEmployee({
+      employeeCode: "0003",
+      userId: "0003",
+      name: "Bad Aadhaar Employee",
+      aadhaarNo: "123"
+    });
+    sheet.addRow(headers.map((key) => invalidEmp[key] ?? ""));
+
+    const uploadBuffer = await templateWb.xlsx.writeBuffer();
+    const importRes = await agent
+      .post("/api/employees/import-workbook")
+      .attach("employeeWorkbook", Buffer.from(uploadBuffer), {
+        filename: "employees.xlsx",
+        contentType:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      });
+    expect(importRes.status).toBe(200);
+    expect(importRes.body).toMatchObject({
+      created: 1,
+      skipped: 1
+    });
+    expect(importRes.body.errorRows).toHaveLength(1);
+
+    const errorWbRes = await agent
+      .post("/api/employees/import-errors-workbook")
+      .send({ errorRows: importRes.body.errorRows })
+      .buffer(true)
+      .parse(parseBinary);
+    expect(errorWbRes.status).toBe(200);
+    expect(errorWbRes.headers["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    const errorWb = new ExcelJS.Workbook();
+    await errorWb.xlsx.load(errorWbRes.body);
+    const errSheet = errorWb.getWorksheet("Import Errors");
+    expect(errSheet.getRow(1).getCell(1).value).toBe("importRow");
+    expect(errSheet.getRow(1).getCell(2).value).toBe("importError");
   });
 });

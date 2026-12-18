@@ -3,9 +3,6 @@ const DepartmentModel = require("../models/DepartmentModel");
 const EmployeeModel = require("../models/EmployeeModel");
 const { AppError } = require("../utils/AppError");
 const { buildPaginationMeta } = require("../utils/pagination");
-const {
-  isDepartmentCategory
-} = require("../utils/validators/employeeValidator");
 
 const DEPARTMENT_EMPLOYEE_SEARCH_COLUMNS = [
   "employee_code",
@@ -13,16 +10,6 @@ const DEPARTMENT_EMPLOYEE_SEARCH_COLUMNS = [
   "designation_name",
   "mobile"
 ];
-
-const Department_CATEGORY = {
-  id: "03 - Department",
-  name: "Department"
-};
-
-const DEFAULT_NON_Department_CATEGORY = {
-  id: "02 - PERMANENT",
-  name: "PERMANENT"
-};
 
 async function requireExistingDepartment(id) {
   const Department = await DepartmentModel.findById(id);
@@ -58,10 +45,7 @@ async function syncDepartmentNameForEmployees(
 
 async function resolveDepartmentAssignmentForEmployee(data) {
   const departmentId = Number(data.departmentId);
-  if (
-    !isDepartmentCategory(data.categoryId) &&
-    (!Number.isInteger(departmentId) || departmentId <= 0)
-  ) {
+  if (!Number.isInteger(departmentId) || departmentId <= 0) {
     return null;
   }
 
@@ -124,8 +108,6 @@ async function assignEmployeesToDepartment(DepartmentId, employeeIds = []) {
     await EmployeeModel.updateMany(
       { id: employeeIds },
       {
-        categoryId: Department_CATEGORY.id,
-        categoryName: Department_CATEGORY.name,
         departmentId: Number(Department.id),
         departmentName: Department.departmentName
       },
@@ -148,10 +130,8 @@ async function unassignEmployeeFromDepartment(DepartmentId, employeeId) {
   }
 
   await EmployeeModel.update(linkedEmployee.id, {
-    departmentId: null,
-    departmentName: "",
-    categoryId: DEFAULT_NON_Department_CATEGORY.id,
-    categoryName: DEFAULT_NON_Department_CATEGORY.name
+    departmentId: "",
+    departmentName: ""
   });
 
   return getDepartmentEmployees(Department.id);

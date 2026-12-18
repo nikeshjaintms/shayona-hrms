@@ -23,7 +23,9 @@ describe("AttendancePage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("loads the selected day summary and searches attendance through the API", async () => {
+  it(
+    "loads the selected day summary and searches attendance through the API",
+    async () => {
     const requestedUrls = [];
     const downloads = [];
     const manualRequests = [];
@@ -60,6 +62,14 @@ describe("AttendancePage", () => {
           headers: {
             "Content-Type":
               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          },
+        });
+      }
+      if (url.includes("/api/attendance/periodic-report/pdf")) {
+        return new Response("%PDF-1.4 periodic", {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
           },
         });
       }
@@ -195,6 +205,31 @@ describe("AttendancePage", () => {
           },
         );
       }
+      if (url.includes("/api/departments")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            departments: [
+              {
+                id: "1",
+                DepartmentCode: "DEP-001",
+                DepartmentName: "STAFF",
+                status: "Active",
+              },
+              {
+                id: "2",
+                DepartmentCode: "DEP-002",
+                DepartmentName: "Sales",
+                status: "Active",
+              },
+            ],
+          }),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          },
+        );
+      }
       const body = url.includes("/api/employees")
         ? {
             success: true,
@@ -270,6 +305,69 @@ describe("AttendancePage", () => {
           filename: `attendance-template-${date}.xlsx`,
         },
       ]);
+    });
+
+    const reportDepartmentSelect = screen.getByRole("combobox", {
+      name: "Report department",
+    });
+    const reportEmployeeSelect = screen.getByRole("combobox", {
+      name: "Report employee",
+    });
+    fireEvent.focus(reportDepartmentSelect);
+    fireEvent.click(screen.getByRole("option", { name: "STAFF" }));
+    fireEvent.focus(reportEmployeeSelect);
+    expect(
+      screen.getByRole("option", { name: "E001 - Kiranbhai Patel" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "E002 - Priya Sharma" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("option", { name: "E001 - Kiranbhai Patel" }),
+    );
+    const fromDate = screen.getByLabelText("From date").value;
+    const toDate = screen.getByLabelText("To date").value;
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download periodic report" }),
+    );
+    await waitFor(() => {
+      expect(
+        requestedUrls.some((url) =>
+          url.includes(
+            `/api/attendance/periodic-report/pdf?fromDate=${fromDate}&toDate=${toDate}&department=STAFF&employeeId=1`,
+          ),
+        ),
+      ).toBe(true);
+      expect(showError).not.toHaveBeenCalled();
+      expect(downloads.at(-1)).toEqual({
+        href: "blob:attendance-template",
+        filename:
+          fromDate === toDate
+            ? `Periodic-Report-E001-${fromDate}.pdf`
+            : `Periodic-Report-E001-${fromDate}_to_${toDate}.pdf`,
+      });
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Download periodic report for Kiranbhai Patel",
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        requestedUrls.some((url) =>
+          url.includes(
+            `/api/attendance/periodic-report/pdf?fromDate=${fromDate}&toDate=${toDate}&employeeId=1`,
+          ),
+        ),
+      ).toBe(true);
+      expect(downloads.at(-1)).toEqual({
+        href: "blob:attendance-template",
+        filename:
+          fromDate === toDate
+            ? `Periodic-Report-E001-${fromDate}.pdf`
+            : `Periodic-Report-E001-${fromDate}_to_${toDate}.pdf`,
+      });
     });
 
     const workbookFile = new File(["workbook"], "attendance.xlsx", {
@@ -427,5 +525,5 @@ describe("AttendancePage", () => {
         `/api/attendance/punches?employeeId=1&date=${date}`,
       ]),
     );
-  });
+  }, 15000);
 });

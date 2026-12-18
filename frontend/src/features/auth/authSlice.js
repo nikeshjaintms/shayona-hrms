@@ -39,6 +39,18 @@ const authSlice = createSlice({
         state.isAuthenticated = Boolean(user);
         state.isCheckingAuth = false;
       })
+      .addMatcher(authApi.endpoints.updateProfile.matchFulfilled, (state, action) => {
+        const user = action.payload?.user || null;
+        if (user) {
+          state.user = user;
+        }
+      })
+      .addMatcher(authApi.endpoints.getProfile.matchFulfilled, (state, action) => {
+        const user = action.payload?.user || null;
+        if (user) {
+          state.user = user;
+        }
+      })
       .addMatcher(authApi.endpoints.logout.matchFulfilled, (state) => {
         state.user = null;
         state.isAuthenticated = false;

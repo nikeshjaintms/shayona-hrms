@@ -44,6 +44,9 @@ export const designationApi = baseApi.injectEndpoints({
         'MasterOptions',
         { type: 'Designation', id: String(id) },
         'Employee',
+        'Salary',
+        'Roster',
+        'Attendance',
       ],
     }),
 
@@ -52,7 +55,58 @@ export const designationApi = baseApi.injectEndpoints({
         url: `/api/designations/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Designation', 'MasterOptions'],
+      invalidatesTags: ['Designation', 'MasterOptions', 'Employee'],
+    }),
+
+    getDesignationEmployees: builder.query({
+      query: (arg) => {
+        const designationId =
+          typeof arg === 'object' && arg !== null ? arg.designationId : arg;
+        const params = new URLSearchParams();
+        if (typeof arg === 'object' && arg !== null) {
+          if (arg.search) params.set('search', arg.search);
+          if (arg.page) params.set('page', String(arg.page));
+          if (arg.limit) params.set('limit', String(arg.limit));
+        }
+        const qs = params.toString();
+        return `/api/designations/${encodeURIComponent(designationId)}/employees${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: (_res, _err, arg) => {
+        const designationId =
+          typeof arg === 'object' && arg !== null ? arg.designationId : arg;
+        return [{ type: 'Designation', id: String(designationId) }];
+      },
+    }),
+
+    assignEmployeesToDesignation: builder.mutation({
+      query: ({ designationId, employeeIds }) => ({
+        url: `/api/designations/${encodeURIComponent(designationId)}/employees`,
+        method: 'POST',
+        body: { employeeIds },
+      }),
+      invalidatesTags: (_res, _err, { designationId }) => [
+        'Designation',
+        { type: 'Designation', id: String(designationId) },
+        'Employee',
+        'Salary',
+        'Roster',
+        'Attendance',
+      ],
+    }),
+
+    removeEmployeeFromDesignation: builder.mutation({
+      query: ({ designationId, employeeId }) => ({
+        url: `/api/designations/${encodeURIComponent(designationId)}/employees/${encodeURIComponent(employeeId)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_res, _err, { designationId }) => [
+        'Designation',
+        { type: 'Designation', id: String(designationId) },
+        'Employee',
+        'Salary',
+        'Roster',
+        'Attendance',
+      ],
     }),
   }),
 });
@@ -62,5 +116,8 @@ export const {
   useCreateDesignationMutation,
   useUpdateDesignationMutation,
   useDeleteDesignationMutation,
+  useGetDesignationEmployeesQuery,
+  useAssignEmployeesToDesignationMutation,
+  useRemoveEmployeeFromDesignationMutation,
 } = designationApi;
 

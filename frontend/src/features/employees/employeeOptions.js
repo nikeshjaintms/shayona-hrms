@@ -1,60 +1,48 @@
-import {
-  EMPLOYEE_STATUS_LIST,
-  WEEKLY_OFF_DAY_CODES,
-} from '@/constants/appConstants';
 import { useGetEmployeeMasterOptionsQuery } from './employeeApi';
 
-const DEFAULT_FALLBACK_OPTIONS = {
-  companies: [
-    {
-      id: '01 - Shayona Glass Decor Pvt Ltd',
-      label: 'Shayona Glass Decor Pvt Ltd',
-    },
-  ],
-  departments: [{ id: '01 - STAFF', label: 'STAFF' }],
+const EMPTY_MASTER_OPTIONS = {
+  companies: [],
+  departments: [],
   designations: [],
-  categories: [{ id: '01 - DEMO', label: 'DEMO' }],
-  otAllowedOptions: ['Y', 'N'],
-  entryRequiredOptions: ['1', '2', '4'],
-  statusOptions: EMPLOYEE_STATUS_LIST,
-  shiftTypes: [{ value: 'F', label: 'F (Fixed)' }],
-  shifts: ['NA'],
-  weeklyOffDays: WEEKLY_OFF_DAY_CODES,
-  saturdayOrdinals: [1, 2, 3, 4, 5],
-  genderOptions: [
-    { value: 'M', label: 'Male' },
-    { value: 'F', label: 'Female' },
-  ],
+  categories: [],
+  otAllowedOptions: [],
+  entryRequiredOptions: [],
+  statusOptions: [],
+  shiftTypes: [],
+  shifts: [],
+  weeklyOffDays: [],
+  saturdayOrdinals: [],
+  genderOptions: [],
   qualifications: [],
   statesAndCities: {},
 };
 
 export function useEmployeeMasterOptions() {
   const { data, isLoading, error } = useGetEmployeeMasterOptionsQuery();
-  const raw = data?.options || DEFAULT_FALLBACK_OPTIONS;
+  const raw = data?.options || EMPTY_MASTER_OPTIONS;
   const statesAndCities = raw.statesAndCities || {};
   const stateOptions = Object.keys(statesAndCities).sort((a, b) =>
     a.localeCompare(b)
   );
 
   return {
-    companies: raw.companies || DEFAULT_FALLBACK_OPTIONS.companies,
-    departments: raw.departments || DEFAULT_FALLBACK_OPTIONS.departments,
-    designations: raw.designations || DEFAULT_FALLBACK_OPTIONS.designations,
-    categories: raw.categories || DEFAULT_FALLBACK_OPTIONS.categories,
+    companies: raw.companies || EMPTY_MASTER_OPTIONS.companies,
+    departments: raw.departments || EMPTY_MASTER_OPTIONS.departments,
+    designations: raw.designations || EMPTY_MASTER_OPTIONS.designations,
+    categories: raw.categories || EMPTY_MASTER_OPTIONS.categories,
     otAllowedOptions:
-      raw.otAllowedOptions || DEFAULT_FALLBACK_OPTIONS.otAllowedOptions,
+      raw.otAllowedOptions || EMPTY_MASTER_OPTIONS.otAllowedOptions,
     entryRequiredOptions:
-      raw.entryRequiredOptions || DEFAULT_FALLBACK_OPTIONS.entryRequiredOptions,
-    statusOptions: raw.statusOptions || DEFAULT_FALLBACK_OPTIONS.statusOptions,
-    shiftTypes: raw.shiftTypes || DEFAULT_FALLBACK_OPTIONS.shiftTypes,
-    shifts: raw.shifts || DEFAULT_FALLBACK_OPTIONS.shifts,
-    weeklyOffDays: raw.weeklyOffDays || DEFAULT_FALLBACK_OPTIONS.weeklyOffDays,
+      raw.entryRequiredOptions || EMPTY_MASTER_OPTIONS.entryRequiredOptions,
+    statusOptions: raw.statusOptions || EMPTY_MASTER_OPTIONS.statusOptions,
+    shiftTypes: raw.shiftTypes || EMPTY_MASTER_OPTIONS.shiftTypes,
+    shifts: raw.shifts || EMPTY_MASTER_OPTIONS.shifts,
+    weeklyOffDays: raw.weeklyOffDays || EMPTY_MASTER_OPTIONS.weeklyOffDays,
     saturdayOrdinals:
-      raw.saturdayOrdinals || DEFAULT_FALLBACK_OPTIONS.saturdayOrdinals,
-    genderOptions: raw.genderOptions || DEFAULT_FALLBACK_OPTIONS.genderOptions,
+      raw.saturdayOrdinals || EMPTY_MASTER_OPTIONS.saturdayOrdinals,
+    genderOptions: raw.genderOptions || EMPTY_MASTER_OPTIONS.genderOptions,
     qualifications:
-      raw.qualifications || DEFAULT_FALLBACK_OPTIONS.qualifications,
+      raw.qualifications || EMPTY_MASTER_OPTIONS.qualifications,
     statesAndCities,
     stateOptions,
     isLoading,
@@ -80,7 +68,7 @@ export function resolveOptionLabel(options = [], id, fallback = '') {
 
 export function getNextEmployeeDefaults(
   employees = [],
-  masterOptions = DEFAULT_FALLBACK_OPTIONS,
+  masterOptions = EMPTY_MASTER_OPTIONS,
   serverStats = null
 ) {
   let nextCode = serverStats?.nextEmployeeCode;
@@ -95,13 +83,13 @@ export function getNextEmployeeDefaults(
   }
   const nextUserId = nextCode;
 
-  const companies = masterOptions.companies || DEFAULT_FALLBACK_OPTIONS.companies;
+  const companies = masterOptions.companies || EMPTY_MASTER_OPTIONS.companies;
   const departments =
-    masterOptions.departments || DEFAULT_FALLBACK_OPTIONS.departments;
+    masterOptions.departments || EMPTY_MASTER_OPTIONS.departments;
   const designations =
-    masterOptions.designations || DEFAULT_FALLBACK_OPTIONS.designations;
+    masterOptions.designations || EMPTY_MASTER_OPTIONS.designations;
   const categories =
-    masterOptions.categories || DEFAULT_FALLBACK_OPTIONS.categories;
+    masterOptions.categories || EMPTY_MASTER_OPTIONS.categories;
 
   return {
     employeeCode: nextCode,
@@ -123,14 +111,14 @@ export function getNextEmployeeDefaults(
     aadhaarNo: '',
     panNo: '',
     photo: '',
-    companyId: companies[0]?.id || '01 - Shayona Glass Decor Pvt Ltd',
-    companyName: companies[0]?.label || 'Shayona Glass Decor Pvt Ltd',
-    departmentId: departments[0]?.id || '01 - STAFF',
-    departmentName: departments[0]?.label || 'STAFF',
+    companyId: companies[0]?.id || '',
+    companyName: companies[0]?.label || '',
+    departmentId: departments[0]?.id || '',
+    departmentName: departments[0]?.label || '',
     designationId: designations[0]?.id || '',
     designationName: designations[0]?.label || '',
-    categoryId: categories[0]?.id || '01 - DEMO',
-    categoryName: categories[0]?.label || 'DEMO',
+    categoryId: categories[0]?.id || '',
+    categoryName: categories[0]?.label || '',
     contractorId: '',
     contractorName: '',
     otAllowed: 'Y',

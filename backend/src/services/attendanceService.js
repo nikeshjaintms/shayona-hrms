@@ -938,6 +938,280 @@ async function createAttendanceWorkbook(date) {
   return workbook.xlsx.writeBuffer();
 }
 
+const MAX_REPORT_DAYS = 366;
+const MAX_OVERNIGHT_SHIFT_MS = 16 * 3600000;
+
+function formatDmyDate(isoDate) {
+  const match = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return String(isoDate || "");
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function formatDotTime(hhmmss) {
+  const match = String(hhmmss || "").match(/^(\d{2}):(\d{2})/);
+  if (!match) return "";
+  return `${match[1]}.${match[2]}`;
+}
+
+function formatDotDuration(totalMinutes) {
+  const safe = Math.max(0, Math.floor(Number(totalMinutes) || 0));
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  return `${String(hours).padStart(2, "0")}.${String(mins).padStart(2, "0")}`;
+}
+
+function formatColonDuration(totalMinutes) {
+  const safe = Math.max(0, Math.floor(Number(totalMinutes) || 0));
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+}
+
+async function getPeriodicAttendanceReportData({
+  fromDate,
+  toDate,
+  department = "",
+  employeeId = ""
+} = {}) {
+  const cleanFrom = String(fromDate || "").trim();
+  const cleanTo = String(toDate || "").trim();
+  if (!validateIsoDate(cleanFrom) || !validateIsoDate(cleanTo)) {
+    throw new AppError(
+      "Valid from and to dates are required (YYYY-MM-DD)",
+      400
+    );
+  }
+  if (cleanFrom > cleanTo) {
+    throw new AppError("From date cannot be after To date", 400);
+  }
+
+  const daySpan =
+    Math.round(
+      (Date.parse(`${cleanTo}T00:00:00Z`) -
+        Date.parse(`${cleanFrom}T00:00:00Z`)) /
+        86400000
+    ) + 1;
+  if (daySpan > MAX_REPORT_DAYS) {
+    throw new AppError(`Date range cannot exceed ${MAX_REPORT_DAYS} days`, 400);
+  }
+
+  const cleanDepartment = String(department || "").trim();
+  const effectiveDepartment =
+    cleanDepartment && cleanDepartment !== "ALL" ? cleanDepartment : "";
+
+  const cleanEmployeeId = String(employeeId || "").trim();
+  let numericEmployeeId = null;
+  if (cleanEmployeeId) {
+    numericEmployeeId = Number(cleanEmployeeId);
+    if (!Number.isInteger(numericEmployeeId) || numericEmployeeId <= 0) {
+      throw new AppError("Choose a valid employee", 400);
+    }
+  }
+
+  const pool = getPool();
+  const periodStart = `${cleanFrom} 00:00:00`;
+  const periodEndExclusive = `${nextIsoDate(cleanTo)} 00:00:00`;
+  const overnightFetchEndExclusive = `${addDaysToIsoDate(cleanTo, 2)} 00:00:00`;
+
+  let employeeRows = [];
+  if (numericEmployeeId) {
+    const [rows] = await pool.query(
+      `SELECT id, employee_code, name, company_name, department_name, shift_type, shift1
+       FROM employees
+       WHERE id = ?
+       LIMIT 1`,
+      [numericEmployeeId]
+    );
+    if (rows.length === 0) {
+      throw new AppError("Selected employee not found", 404);
+    }
+    if (
+      effectiveDepartment &&
+      String(rows[0].department_name || "")
+        .trim()
+        .toLowerCase() !== effectiveDepartment.toLowerCase()
+    ) {
+      throw new AppError(
+        "No attendance records found for the selected filters",
+        404
+      );
+    }
+    employeeRows = rows;
+  } else {
+    const clauses = ["p.punch_at >= ? AND p.punch_at < ?"];
+    const params = [periodStart, periodEndExclusive];
+    if (effectiveDepartment) {
+      clauses.push("LOWER(TRIM(e.department_name)) = ?");
+      params.push(effectiveDepartment.toLowerCase());
+    }
+    const [rows] = await pool.query(
+      `SELECT DISTINCT e.id, e.employee_code, e.name, e.company_name,
+              e.department_name, e.shift_type, e.shift1
+       FROM employees e
+       INNER JOIN attendance_punches p ON p.employee_id = e.id
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY e.employee_code ASC, e.name ASC`,
+      params
+    );
+    employeeRows = rows;
+  }
+
+  if (employeeRows.length === 0) {
+    throw new AppError(
+      "No attendance records found for the selected period",
+      404
+    );
+  }
+
+  const employeeIds = employeeRows.map((emp) => Number(emp.id));
+  const placeholders = employeeIds.map(() => "?").join(", ");
+
+  const [[punchRows], [rosterRows]] = await Promise.all([
+    pool.query(
+      `SELECT employee_id,
+              DATE_FORMAT(punch_at, '%Y-%m-%d') AS punch_date,
+              DATE_FORMAT(punch_at, '%H:%i:%s') AS punch_time,
+              UNIX_TIMESTAMP(punch_at) * 1000 AS epoch_ms
+       FROM attendance_punches
+       WHERE employee_id IN (${placeholders}) AND punch_at >= ? AND punch_at < ?
+       ORDER BY employee_id ASC, punch_at ASC, id ASC`,
+      [...employeeIds, periodStart, overnightFetchEndExclusive]
+    ),
+    pool.query(
+      `SELECT employee_id, roster_date, shift1
+       FROM shift_rosters
+       WHERE employee_id IN (${placeholders}) AND roster_date >= ? AND roster_date <= ?`,
+      [...employeeIds, cleanFrom, cleanTo]
+    )
+  ]);
+
+  const punchesByEmp = new Map();
+  for (const row of punchRows) {
+    const empKey = String(row.employee_id);
+    if (!punchesByEmp.has(empKey)) {
+      punchesByEmp.set(empKey, new Map());
+    }
+    const dateMap = punchesByEmp.get(empKey);
+    if (!dateMap.has(row.punch_date)) {
+      dateMap.set(row.punch_date, []);
+    }
+    dateMap.get(row.punch_date).push({
+      date: row.punch_date,
+      time: row.punch_time,
+      epochMs: Number(row.epoch_ms)
+    });
+  }
+
+  const rosterShiftMap = new Map();
+  for (const row of rosterRows) {
+    const shiftValue = String(row.shift1 || "").trim();
+    if (shiftValue) {
+      rosterShiftMap.set(`${row.employee_id}::${row.roster_date}`, shiftValue);
+    }
+  }
+
+  const reports = [];
+  for (const emp of employeeRows) {
+    const empId = String(emp.id);
+    const dateMap = punchesByEmp.get(empId);
+    if (!dateMap || dateMap.size === 0) continue;
+
+    // Pair overnight check-outs when a day ends on an unpaired punch and the next day starts with one
+    const sortedAllDates = [...dateMap.keys()].sort();
+    for (const dateIso of sortedAllDates) {
+      if (dateIso < cleanFrom || dateIso > cleanTo) continue;
+      const dayPunches = dateMap.get(dateIso);
+      if (!dayPunches || dayPunches.length % 2 === 0) continue;
+
+      const nextDateIso = nextIsoDate(dateIso);
+      const nextDayPunches = dateMap.get(nextDateIso);
+      if (!nextDayPunches || nextDayPunches.length % 2 === 0) continue;
+
+      const lastIn = dayPunches[dayPunches.length - 1];
+      const firstOut = nextDayPunches[0];
+      const diffMs = firstOut.epochMs - lastIn.epochMs;
+      if (diffMs > 0 && diffMs <= MAX_OVERNIGHT_SHIFT_MS) {
+        dayPunches.push(nextDayPunches.shift());
+        if (nextDayPunches.length === 0) {
+          dateMap.delete(nextDateIso);
+        }
+      }
+    }
+
+    const reportDates = [...dateMap.keys()]
+      .filter((d) => d >= cleanFrom && d <= cleanTo)
+      .sort();
+
+    if (reportDates.length === 0) continue;
+
+    let totalMinutes = 0;
+    const rows = reportDates.map((dateIso) => {
+      const punches = dateMap.get(dateIso);
+      const firstPunch = punches[0];
+      const lastPunch =
+        punches.length >= 2 ? punches[punches.length - 1] : null;
+      let dayMinutes = 0;
+      for (let i = 0; i + 1 < punches.length; i += 2) {
+        const diffMs = punches[i + 1].epochMs - punches[i].epochMs;
+        if (diffMs > 0) {
+          dayMinutes += Math.floor(diffMs / 60000);
+        }
+      }
+      totalMinutes += dayMinutes;
+
+      const shift =
+        rosterShiftMap.get(`${empId}::${dateIso}`) ||
+        String(emp.shift1 || "").trim() ||
+        "NA";
+      const hasSinglePunch = punches.length % 2 === 1;
+
+      return {
+        isoDate: dateIso,
+        dateTm: formatDmyDate(dateIso),
+        inTime: formatDotTime(firstPunch.time),
+        outTime: lastPunch ? formatDotTime(lastPunch.time) : "",
+        shift,
+        inDate: formatDmyDate(firstPunch.date),
+        outDate: lastPunch ? formatDmyDate(lastPunch.date) : "",
+        wrkHrs: formatDotDuration(dayMinutes),
+        workedMinutes: dayMinutes,
+        status: hasSinglePunch ? "Single Punch" : ""
+      };
+    });
+
+    reports.push({
+      companyName:
+        String(emp.company_name || "").trim() || "Shayona Glass Decor Pvt Ltd",
+      fromDate: cleanFrom,
+      toDate: cleanTo,
+      fromDateDmy: formatDmyDate(cleanFrom),
+      toDateDmy: formatDmyDate(cleanTo),
+      employee: {
+        id: empId,
+        employeeCode: emp.employee_code || "",
+        name: emp.name || "",
+        departmentName: emp.department_name || ""
+      },
+      rows,
+      totalMinutes,
+      totalWrkHrs: formatColonDuration(totalMinutes)
+    });
+  }
+
+  if (reports.length === 0) {
+    throw new AppError(
+      "No attendance records found for the selected period",
+      404
+    );
+  }
+
+  return {
+    fromDate: cleanFrom,
+    toDate: cleanTo,
+    reports
+  };
+}
+
 module.exports = {
   importPunches,
   importAttendanceWorkbook,
@@ -948,5 +1222,6 @@ module.exports = {
   deleteAttendancePunchPair,
   deleteAttendancePunches,
   listAttendance,
-  createAttendanceWorkbook
+  createAttendanceWorkbook,
+  getPeriodicAttendanceReportData
 };

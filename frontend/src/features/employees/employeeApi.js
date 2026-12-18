@@ -1,5 +1,58 @@
 import { baseApi } from '@/services/baseApi';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+
+async function triggerExcelDownload(url, options, fallbackError, filename) {
+  const response = await fetch(url, {
+    credentials: 'include',
+    ...options,
+  });
+  if (!response.ok) {
+    let message = fallbackError;
+    try {
+      const errJson = await response.json();
+      if (errJson?.message) message = errJson.message;
+    } catch {
+      // keep fallback error message
+    }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export async function downloadEmployeeTemplateWorkbookFile() {
+  return triggerExcelDownload(
+    `${API_BASE_URL}/api/employees/template`,
+    { method: 'GET' },
+    'Unable to download the employee Excel template.',
+    'shayona-emp-upload-template.xlsx'
+  );
+}
+
+export async function downloadEmployeeImportErrorsWorkbookFile(errorRows = []) {
+  if (!Array.isArray(errorRows) || errorRows.length === 0) return;
+  const dateTag = new Date().toISOString().slice(0, 10);
+  return triggerExcelDownload(
+    `${API_BASE_URL}/api/employees/import-errors-workbook`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ errorRows }),
+    },
+    'Unable to download employee import error workbook.',
+    `employee-import-errors-${dateTag}.xlsx`
+  );
+}
+
 function buildEmployeeListUrl(arg = '') {
   if (typeof arg === 'string') {
     const qs = arg ? `?search=${encodeURIComponent(arg)}` : '';
@@ -68,7 +121,15 @@ export const employeeApi = baseApi.injectEndpoints({
         method: 'POST',
         body: buildEmployeeRequestBody(payload),
       }),
-      invalidatesTags: ['Employee', 'Contractor', 'Roster'],
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
     }),
 
     updateEmployee: builder.mutation({
@@ -77,7 +138,15 @@ export const employeeApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: buildEmployeeRequestBody(payload),
       }),
-      invalidatesTags: ['Employee', 'Contractor', 'Roster'],
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
     }),
 
     deleteEmployee: builder.mutation({
@@ -85,7 +154,15 @@ export const employeeApi = baseApi.injectEndpoints({
         url: `/api/employees/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Employee', 'Contractor', 'Roster'],
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
     }),
 
     bulkDeleteEmployees: builder.mutation({
@@ -94,7 +171,15 @@ export const employeeApi = baseApi.injectEndpoints({
         method: 'POST',
         body: { ids },
       }),
-      invalidatesTags: ['Employee', 'Contractor', 'Roster'],
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
     }),
 
     importEmployees: builder.mutation({
@@ -103,7 +188,36 @@ export const employeeApi = baseApi.injectEndpoints({
         method: 'POST',
         body: { employees },
       }),
-      invalidatesTags: ['Employee', 'Contractor', 'Roster'],
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
+    }),
+
+    importEmployeeWorkbook: builder.mutation({
+      query: (file) => {
+        const body = new FormData();
+        body.append('employeeWorkbook', file);
+        return {
+          url: '/api/employees/import-workbook',
+          method: 'POST',
+          body,
+        };
+      },
+      invalidatesTags: [
+        'Employee',
+        'Contractor',
+        'department',
+        'Designation',
+        'Roster',
+        'Salary',
+        'Attendance',
+      ],
     }),
   }),
 });
@@ -117,4 +231,5 @@ export const {
   useDeleteEmployeeMutation,
   useBulkDeleteEmployeesMutation,
   useImportEmployeesMutation,
+  useImportEmployeeWorkbookMutation,
 } = employeeApi;

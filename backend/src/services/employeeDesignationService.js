@@ -3,9 +3,6 @@ const DesignationModel = require("../models/DesignationModel");
 const EmployeeModel = require("../models/EmployeeModel");
 const { AppError } = require("../utils/AppError");
 const { buildPaginationMeta } = require("../utils/pagination");
-const {
-  isDesignationCategory
-} = require("../utils/validators/employeeValidator");
 
 const DESIGNATION_EMPLOYEE_SEARCH_COLUMNS = [
   "employee_code",
@@ -13,16 +10,6 @@ const DESIGNATION_EMPLOYEE_SEARCH_COLUMNS = [
   "department_name",
   "mobile"
 ];
-
-const Designation_CATEGORY = {
-  id: "03 - Designation",
-  name: "Designation"
-};
-
-const DEFAULT_NON_Designation_CATEGORY = {
-  id: "02 - PERMANENT",
-  name: "PERMANENT"
-};
 
 async function requireExistingDesignation(id) {
   const Designation = await DesignationModel.findById(id);
@@ -58,10 +45,7 @@ async function syncDesignationNameForEmployees(
 
 async function resolveDesignationAssignmentForEmployee(data) {
   const designationId = Number(data.designationId);
-  if (
-    !isDesignationCategory(data.categoryId) &&
-    (!Number.isInteger(designationId) || designationId <= 0)
-  ) {
+  if (!Number.isInteger(designationId) || designationId <= 0) {
     return null;
   }
 
@@ -124,8 +108,6 @@ async function assignEmployeesToDesignation(DesignationId, employeeIds = []) {
     await EmployeeModel.updateMany(
       { id: employeeIds },
       {
-        categoryId: Designation_CATEGORY.id,
-        categoryName: Designation_CATEGORY.name,
         designationId: Number(Designation.id),
         designationName: Designation.designationName
       },
@@ -148,10 +130,8 @@ async function unassignEmployeeFromDesignation(DesignationId, employeeId) {
   }
 
   await EmployeeModel.update(linkedEmployee.id, {
-    designationId: null,
-    designationName: "",
-    categoryId: DEFAULT_NON_Designation_CATEGORY.id,
-    categoryName: DEFAULT_NON_Designation_CATEGORY.name
+    designationId: "",
+    designationName: ""
   });
 
   return getDesignationEmployees(Designation.id);

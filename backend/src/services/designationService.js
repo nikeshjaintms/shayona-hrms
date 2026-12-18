@@ -28,6 +28,7 @@ async function listDesignationsWithCounts({
   const searchSpec = { term: search, columns: DESIGNATION_SEARCH_COLUMNS };
   const [
     designations,
+    allDesignations,
     filteredTotal,
     totalCount,
     activeCount,
@@ -40,14 +41,15 @@ async function listDesignationsWithCounts({
       limit,
       offset
     }),
+    DesignationModel.findAll(),
     DesignationModel.count(where, null, searchSpec),
     DesignationModel.count(),
     DesignationModel.count({ status: "Active" }),
     employeeDesignationService.getAssignedCountsByDesignation()
   ]);
 
-  const totalAssigned = Object.values(countsByDesignation).reduce(
-    (sum, count) => sum + Number(count || 0),
+  const totalAssigned = allDesignations.reduce(
+    (sum, desig) => sum + Number(countsByDesignation[desig.id] || 0),
     0
   );
 

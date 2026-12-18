@@ -28,6 +28,7 @@ async function listDepartmentsWithCounts({
   const searchSpec = { term: search, columns: Department_SEARCH_COLUMNS };
   const [
     Departments,
+    allDepartmentIds,
     filteredTotal,
     totalCount,
     activeCount,
@@ -40,14 +41,15 @@ async function listDepartmentsWithCounts({
       limit,
       offset
     }),
+    DepartmentModel.findAll(),
     DepartmentModel.count(where, null, searchSpec),
     DepartmentModel.count(),
     DepartmentModel.count({ status: "Active" }),
     employeeDepartmentService.getAssignedCountsByDepartment()
   ]);
 
-  const totalAssigned = Object.values(countsByDepartment).reduce(
-    (sum, count) => sum + Number(count || 0),
+  const totalAssigned = allDepartmentIds.reduce(
+    (sum, dept) => sum + Number(countsByDepartment[dept.id] || 0),
     0
   );
 

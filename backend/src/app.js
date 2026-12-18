@@ -19,6 +19,7 @@ const attendanceRoutes = require("./routes/attendanceRoutes");
 const contractorRoutes = require("./routes/contractorRoutes");
 const departmentRoutes = require("./routes/departmentRoutes");
 const designationRoutes = require("./routes/designationRoutes");
+const salaryRoutes = require("./routes/salaryRoutes");
 
 const app = express();
 ensureUploadDirs();
@@ -85,6 +86,7 @@ app.use("/api/attendance", attendanceRoutes);
 app.use("/api/contractors", contractorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
+app.use("/api/salary", salaryRoutes);
 
 app.use(errorHandler);
 

@@ -5,6 +5,9 @@ const { asyncHandler } = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { sendSuccess } = require("../utils/response");
 
+const WORKBOOK_CONTENT_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 const list = asyncHandler(async (req, res) => {
   const { limit, offset, page } = parsePagination(req.query);
   const result = await employeeService.listEmployeeDirectory({
@@ -86,6 +89,42 @@ const importCsv = asyncHandler(async (req, res) => {
   });
 });
 
+const downloadTemplateWorkbook = asyncHandler(async (_req, res) => {
+  const workbook = await employeeService.createEmployeeWorkbookTemplate();
+  return res
+    .status(200)
+    .type(WORKBOOK_CONTENT_TYPE)
+    .attachment("shayona-emp-upload-template.xlsx")
+    .send(workbook);
+});
+
+const importWorkbook = asyncHandler(async (req, res) => {
+  const { created, updated, skipped, errors, errorRows } =
+    await employeeService.importEmployeeWorkbook(req.file?.buffer);
+  return sendSuccess(res, {
+    message: `Import complete: ${created} created, ${skipped} skipped (duplicate)`,
+    created,
+    updated,
+    skipped,
+    errors,
+    errorRows
+  });
+});
+
+const downloadImportErrorsWorkbook = asyncHandler(async (req, res) => {
+  const errorRows = req.body?.errorRows;
+  if (!Array.isArray(errorRows) || errorRows.length === 0) {
+    throw new AppError("No import error rows provided", 400);
+  }
+  const workbook = await employeeService.createEmployeeErrorWorkbook(errorRows);
+  const dateTag = new Date().toISOString().slice(0, 10);
+  return res
+    .status(200)
+    .type(WORKBOOK_CONTENT_TYPE)
+    .attachment(`employee-import-errors-${dateTag}.xlsx`)
+    .send(workbook);
+});
+
 module.exports = {
   list,
   masterOptions,
@@ -94,5 +133,8 @@ module.exports = {
   update,
   remove,
   bulkDelete,
-  importCsv
+  importCsv,
+  downloadTemplateWorkbook,
+  importWorkbook,
+  downloadImportErrorsWorkbook
 };

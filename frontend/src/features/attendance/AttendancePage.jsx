@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   CalendarDays,
   Clock3,
   ChevronDown,
   Download,
+  FileText,
   FileUp,
   Loader2,
   Pencil,
@@ -17,19 +18,22 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { DataTable, DataTablePagination } from "@/components/ui/table";
+import { useGetDepartmentsQuery } from "@/features/department/departmentApi";
 import { useGetEmployeesQuery } from "@/features/employees/employeeApi";
 import { useDebouncedValue } from "@/utils/useDebouncedValue";
 import {
+  downloadAttendanceWorkbookFile,
+  downloadPeriodicAttendanceReportFile,
   useGetAttendanceQuery,
   useGetAttendancePunchesQuery,
   useCreateManualAttendanceMutation,
   useDeleteAttendancePunchMutation,
   useDeleteAttendancePunchPairMutation,
   useDeleteAttendancePunchesMutation,
-  useDownloadAttendanceWorkbookMutation,
   useImportAttendanceWorkbookMutation,
   useUpdateAttendancePunchMutation,
 } from "./attendanceApi";
@@ -59,6 +63,17 @@ export function AttendancePage() {
     { checkIn: "", checkOut: "" },
   ]);
   const [manualCheckOutNextDay, setManualCheckOutNextDay] = useState(false);
+  const [reportFromDate, setReportFromDate] = useState(
+    () => `${getToday().slice(0, 7)}-01`,
+  );
+  const [reportToDate, setReportToDate] = useState(getToday);
+  const [reportDepartment, setReportDepartment] = useState("");
+  const [reportEmployeeId, setReportEmployeeId] = useState("");
+  const [isDownloadingPeriodicReport, setIsDownloadingPeriodicReport] =
+    useState(false);
+  const [isDownloadingWorkbook, setIsDownloadingWorkbook] = useState(false);
+  const [downloadingEmployeeReportId, setDownloadingEmployeeReportId] =
+    useState("");
   const [selectedAttendance, setSelectedAttendance] = useState(null);
   const [editingPunchId, setEditingPunchId] = useState("");
   const [editingPunchDate, setEditingPunchDate] = useState("");
@@ -86,8 +101,6 @@ export function AttendancePage() {
     useDeleteAttendancePunchPairMutation();
   const [deletePunches, { isLoading: isDeletingAllPunches }] =
     useDeleteAttendancePunchesMutation();
-  const [downloadWorkbook, { isLoading: isDownloadingWorkbook }] =
-    useDownloadAttendanceWorkbookMutation();
   const {
     data: punchDetails,
     isLoading: isLoadingPunches,
@@ -97,20 +110,59 @@ export function AttendancePage() {
     { employeeId: selectedAttendance?.employeeId, date },
     { skip: !selectedAttendance },
   );
+  const { data: departmentsData } = useGetDepartmentsQuery({
+    activeOnly: true,
+    limit: 500,
+  });
   const {
     data: employeesData,
     isLoading: isLoadingEmployees,
     error: employeesError,
-  } = useGetEmployeesQuery({ status: "Active", limit: 500 });
+  } = useGetEmployeesQuery({ limit: 500 });
   const employees = employeesData?.employees || [];
-  const departments = [
-    ...new Set(
-      employees.map((employee) => employee.departmentName).filter(Boolean),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
+  const activeEmployees = employees.filter(
+    (employee) => !employee.status || employee.status === "Active",
+  );
+  const normalizeDepartmentKey = (value) =>
+    String(value || "").trim().toLowerCase();
+  const departmentMap = new Map();
+  const departmentIdByKey = new Map();
+  for (const department of departmentsData?.departments || []) {
+    const deptName = String(
+      department.DepartmentName || department.departmentName || "",
+    ).trim();
+    const key = normalizeDepartmentKey(deptName);
+    if (!key) continue;
+    if (!departmentMap.has(key)) {
+      departmentMap.set(key, deptName);
+    }
+    if (department.id && !departmentIdByKey.has(key)) {
+      departmentIdByKey.set(key, String(department.id));
+    }
+  }
+  const departments = Array.from(departmentMap.values()).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const matchesDepartment = (employee, selectedDepartment) => {
+    const targetKey = normalizeDepartmentKey(selectedDepartment);
+    if (!targetKey) return true;
+    if (normalizeDepartmentKey(employee.departmentName) === targetKey) {
+      return true;
+    }
+    const targetDeptId = departmentIdByKey.get(targetKey);
+    return Boolean(
+      targetDeptId &&
+        String(employee.departmentId || "").trim() === targetDeptId,
+    );
+  };
   const departmentEmployees = manualDepartment
-    ? employees.filter(
-        (employee) => employee.departmentName === manualDepartment,
+    ? activeEmployees.filter((employee) =>
+        matchesDepartment(employee, manualDepartment),
+      )
+    : activeEmployees;
+  const reportEmployees = reportDepartment
+    ? employees.filter((employee) =>
+        matchesDepartment(employee, reportDepartment),
       )
     : employees;
 
@@ -126,6 +178,38 @@ export function AttendancePage() {
     totalPunches: 0,
     singlePunchEmployees: 0,
   };
+
+  const handleSingleEmployeeReportDownload = useCallback(
+    async (item) => {
+      if (!reportFromDate || !reportToDate) {
+        toast.error("Choose both from and to dates for the periodic report.");
+        return;
+      }
+      if (reportFromDate > reportToDate) {
+        toast.error("From date cannot be after To date.");
+        return;
+      }
+
+      setDownloadingEmployeeReportId(item.employeeId);
+      try {
+        await downloadPeriodicAttendanceReportFile({
+          fromDate: reportFromDate,
+          toDate: reportToDate,
+          employeeId: item.employeeId,
+          employeeCode: item.employeeCode || "",
+        });
+        toast.success(`Periodic report downloaded for ${item.name}.`);
+      } catch (requestError) {
+        toast.error(
+          requestError?.message ||
+            "Unable to download the periodic attendance report.",
+        );
+      } finally {
+        setDownloadingEmployeeReportId("");
+      }
+    },
+    [reportFromDate, reportToDate],
+  );
 
   const columns = useMemo(
     () => [
@@ -203,25 +287,51 @@ export function AttendancePage() {
         key: "actions",
         header: "Actions",
         render: (item) => (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-label={`Manage punches for ${item.name}`}
-            onClick={() => {
-              setSelectedAttendance(item);
-              setEditingPunchId("");
-              setConfirmingDeletePunchId("");
-              setConfirmingDeletePairKey("");
-              setConfirmingDeleteAllPunches(false);
-            }}
-          >
-            Manage punches
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={`Manage punches for ${item.name}`}
+              onClick={() => {
+                setSelectedAttendance(item);
+                setEditingPunchId("");
+                setConfirmingDeletePunchId("");
+                setConfirmingDeletePairKey("");
+                setConfirmingDeleteAllPunches(false);
+              }}
+            >
+              Manage punches
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={`Download periodic report for ${item.name}`}
+              disabled={
+                !reportFromDate ||
+                !reportToDate ||
+                downloadingEmployeeReportId === item.employeeId
+              }
+              onClick={() => handleSingleEmployeeReportDownload(item)}
+            >
+              {downloadingEmployeeReportId === item.employeeId ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              Report PDF
+            </Button>
+          </div>
         ),
       },
     ],
-    [],
+    [
+      reportFromDate,
+      reportToDate,
+      downloadingEmployeeReportId,
+      handleSingleEmployeeReportDownload,
+    ],
   );
 
   const handleWorkbookFileChange = (event) => {
@@ -304,21 +414,48 @@ export function AttendancePage() {
   };
 
   const handleWorkbookDownload = async () => {
+    setIsDownloadingWorkbook(true);
     try {
-      const workbook = await downloadWorkbook({ date }).unwrap();
-      const url = URL.createObjectURL(workbook);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `attendance-template-${date}.xlsx`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      await downloadAttendanceWorkbookFile({ date });
     } catch (requestError) {
       toast.error(
-        requestError?.data?.message ||
-          "Unable to download the attendance workbook.",
+        requestError?.message || "Unable to download the attendance workbook.",
       );
+    } finally {
+      setIsDownloadingWorkbook(false);
+    }
+  };
+
+  const handlePeriodicReportDownload = async () => {
+    if (!reportFromDate || !reportToDate) {
+      toast.error("Choose both from and to dates for the periodic report.");
+      return;
+    }
+    if (reportFromDate > reportToDate) {
+      toast.error("From date cannot be after To date.");
+      return;
+    }
+
+    setIsDownloadingPeriodicReport(true);
+    try {
+      const selectedEmp = employees.find(
+        (emp) => String(emp.id) === String(reportEmployeeId),
+      );
+      await downloadPeriodicAttendanceReportFile({
+        fromDate: reportFromDate,
+        toDate: reportToDate,
+        department: reportDepartment,
+        employeeId: reportEmployeeId,
+        employeeCode: selectedEmp?.employeeCode || "",
+      });
+      toast.success("Periodic attendance report downloaded.");
+    } catch (requestError) {
+      toast.error(
+        requestError?.message ||
+          "Unable to download the periodic attendance report.",
+      );
+    } finally {
+      setIsDownloadingPeriodicReport(false);
     }
   };
 
@@ -400,15 +537,19 @@ export function AttendancePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor="attendance-main-date"
+            className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground"
+          >
             Attendance date
-            <Input
-              type="date"
-              required
+            <DatePicker
+              id="attendance-main-date"
+              ariaLabel="Attendance date"
+              align="right"
               value={date}
-              onChange={(event) => {
-                if (event.target.value) {
-                  setDate(event.target.value);
+              onChange={(nextDate) => {
+                if (nextDate) {
+                  setDate(nextDate);
                   setPage(1);
                 }
               }}
@@ -498,6 +639,107 @@ export function AttendancePage() {
             )}
           </div>
         )}
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-primary" />
+            <div>
+              <h2 className="font-semibold text-foreground">
+                Periodic attendance report
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Download a printable PDF periodic report with DateTm, InTime,
+                OutTime, Shift, Indate, OutDate, WrkHrs, and Total hours.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label
+            htmlFor="periodic-report-from-date"
+            className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground"
+          >
+            From date
+            <DatePicker
+              id="periodic-report-from-date"
+              ariaLabel="From date"
+              value={reportFromDate}
+              onChange={(nextDate) => {
+                if (nextDate) setReportFromDate(nextDate);
+              }}
+              disabled={isDownloadingPeriodicReport}
+            />
+          </label>
+          <label
+            htmlFor="periodic-report-to-date"
+            className="flex flex-col gap-1.5 text-xs font-medium text-muted-foreground"
+          >
+            To date
+            <DatePicker
+              id="periodic-report-to-date"
+              ariaLabel="To date"
+              value={reportToDate}
+              onChange={(nextDate) => {
+                if (nextDate) setReportToDate(nextDate);
+              }}
+              disabled={isDownloadingPeriodicReport}
+            />
+          </label>
+          <SearchableDropdown
+            id="periodic-report-department"
+            label="Report department"
+            options={departments.map((department) => ({
+              value: department,
+              label: department,
+            }))}
+            value={reportDepartment}
+            placeholder="All departments"
+            emptyText="No departments found."
+            disabled={isLoadingEmployees || isDownloadingPeriodicReport}
+            onChange={(value) => {
+              setReportDepartment(value);
+              setReportEmployeeId("");
+            }}
+          />
+          <SearchableDropdown
+            id="periodic-report-employee"
+            label="Report employee"
+            options={reportEmployees.map((employee) => ({
+              value: String(employee.id),
+              label: `${employee.employeeCode} - ${employee.name}`,
+            }))}
+            value={reportEmployeeId}
+            placeholder={
+              isLoadingEmployees ? "Loading employees..." : "All employees"
+            }
+            emptyText="No employees found."
+            disabled={isLoadingEmployees || isDownloadingPeriodicReport}
+            onChange={setReportEmployeeId}
+          />
+        </div>
+
+        <div className="mt-4">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              !reportFromDate || !reportToDate || isDownloadingPeriodicReport
+            }
+            onClick={handlePeriodicReportDownload}
+          >
+            {isDownloadingPeriodicReport ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {isDownloadingPeriodicReport
+              ? "Preparing periodic report..."
+              : "Download periodic report"}
+          </Button>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
@@ -658,7 +900,7 @@ export function AttendancePage() {
           <Button
             type="submit"
             disabled={
-              isSavingManual || isLoadingEmployees || employees.length === 0
+              isSavingManual || isLoadingEmployees || activeEmployees.length === 0
             }
           >
             {isSavingManual ? (
@@ -730,6 +972,7 @@ export function AttendancePage() {
         <DataTable
           columns={columns}
           rows={attendance}
+          getRowKey={(row) => row.employeeId}
           page={page}
           pageSize={pageSize}
           isLoading={isFetching}
@@ -869,21 +1112,28 @@ export function AttendancePage() {
                   : "";
                 const punchType = index % 2 === 0 ? "Punch In" : "Punch Out";
 
+                const isEditingThisPunch = editingPunchId === punch.id;
+
                 return (
                   <div
                     key={punch.id}
-                    className="rounded-xl border border-border p-3"
+                    className={`min-w-0 rounded-xl border border-border p-3 ${
+                      isEditingThisPunch ? "sm:col-span-2 bg-[#f8fcfe]" : ""
+                    }`}
                   >
-                    {editingPunchId === punch.id ? (
-                      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
-                        <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                    {isEditingThisPunch ? (
+                      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end">
+                        <label
+                          htmlFor="attendance-edit-punch-date"
+                          className="flex flex-col gap-1 text-xs font-medium text-muted-foreground"
+                        >
                           Date
-                          <Input
-                            type="date"
-                            required
+                          <DatePicker
+                            id="attendance-edit-punch-date"
+                            ariaLabel="Date"
                             value={editingPunchDate}
-                            onChange={(event) =>
-                              setEditingPunchDate(event.target.value)
+                            onChange={(nextDate) =>
+                              setEditingPunchDate(nextDate)
                             }
                             disabled={isUpdatingPunch}
                           />

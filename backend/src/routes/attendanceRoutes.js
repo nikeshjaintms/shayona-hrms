@@ -33,6 +33,11 @@ router.get(
   requireAdminOrHr,
   attendanceController.downloadWorkbook
 );
+router.get(
+  "/periodic-report/pdf",
+  requireAdminOrHr,
+  attendanceController.downloadPeriodicReportPdf
+);
 router.post(
   "/import",
   requireAdminOrHr,

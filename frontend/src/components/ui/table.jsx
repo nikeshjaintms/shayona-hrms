@@ -143,7 +143,7 @@ export function DataTablePagination({
   const safePage = Math.min(Math.max(1, Number(page) || 1), safeTotalPages);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-[#fcfdff] px-4 py-3 text-xs text-muted-foreground sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-border bg-[#fcfdff] px-4 py-3 text-xs text-muted-foreground sm:px-6">
       <div className="flex items-center gap-2">
         <label htmlFor={selectId}>Rows per page</label>
         <select

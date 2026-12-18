@@ -1,5 +1,67 @@
 import { baseApi } from "@/services/baseApi";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "";
+
+async function triggerBlobDownload(url, fallbackError, filename) {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) {
+    let message = fallbackError;
+    try {
+      const errJson = await response.json();
+      if (errJson?.message) message = errJson.message;
+    } catch {
+      // keep fallback error message
+    }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export async function downloadAttendanceWorkbookFile({ date }) {
+  return triggerBlobDownload(
+    `${API_BASE_URL}/api/attendance/template?date=${encodeURIComponent(date)}`,
+    "Unable to download the attendance workbook.",
+    `attendance-template-${date}.xlsx`,
+  );
+}
+
+export async function downloadPeriodicAttendanceReportFile({
+  fromDate,
+  toDate,
+  department = "",
+  employeeId = "",
+  employeeCode = "",
+}) {
+  const params = new URLSearchParams({ fromDate, toDate });
+  if (department && department !== "ALL") {
+    params.set("department", department);
+  }
+  if (employeeId) {
+    params.set("employeeId", String(employeeId));
+  }
+
+  const safeCode = employeeCode
+    ? `-${String(employeeCode).replace(/[^A-Za-z0-9_-]/g, "")}`
+    : "";
+  const rangeSuffix =
+    fromDate === toDate ? fromDate : `${fromDate}_to_${toDate}`;
+
+  return triggerBlobDownload(
+    `${API_BASE_URL}/api/attendance/periodic-report/pdf?${params.toString()}`,
+    "Unable to download the periodic attendance report.",
+    `Periodic-Report${safeCode}-${rangeSuffix}.pdf`,
+  );
+}
+
 export const attendanceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getAttendance: builder.query({
@@ -23,13 +85,6 @@ export const attendanceApi = baseApi.injectEndpoints({
       providesTags: ["Attendance"],
     }),
 
-    downloadAttendanceWorkbook: builder.mutation({
-      query: ({ date }) => ({
-        url: `/api/attendance/template?date=${encodeURIComponent(date)}`,
-        responseHandler: (response) => response.blob(),
-      }),
-    }),
-
     importAttendanceWorkbook: builder.mutation({
       query: ({ file }) => {
         const body = new FormData();
@@ -40,7 +95,7 @@ export const attendanceApi = baseApi.injectEndpoints({
           body,
         };
       },
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
 
     createManualAttendance: builder.mutation({
@@ -49,7 +104,7 @@ export const attendanceApi = baseApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
 
     updateAttendancePunch: builder.mutation({
@@ -58,7 +113,7 @@ export const attendanceApi = baseApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
 
     deleteAttendancePunch: builder.mutation({
@@ -66,7 +121,7 @@ export const attendanceApi = baseApi.injectEndpoints({
         url: `/api/attendance/punches/${encodeURIComponent(punchId)}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
 
     deleteAttendancePunchPair: builder.mutation({
@@ -77,7 +132,7 @@ export const attendanceApi = baseApi.injectEndpoints({
           method: "DELETE",
         };
       },
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
 
     deleteAttendancePunches: builder.mutation({
@@ -88,7 +143,7 @@ export const attendanceApi = baseApi.injectEndpoints({
           method: "DELETE",
         };
       },
-      invalidatesTags: ["Attendance", "Roster"],
+      invalidatesTags: ["Attendance", "Roster", "Salary"],
     }),
   }),
 });
@@ -96,7 +151,6 @@ export const attendanceApi = baseApi.injectEndpoints({
 export const {
   useGetAttendanceQuery,
   useGetAttendancePunchesQuery,
-  useDownloadAttendanceWorkbookMutation,
   useImportAttendanceWorkbookMutation,
   useCreateManualAttendanceMutation,
   useUpdateAttendancePunchMutation,

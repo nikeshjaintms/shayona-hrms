@@ -5,6 +5,8 @@ export const ROUTES = {
   DEPARTMENTS: 'departments',
   DESIGNATIONS: 'designations',
   ATTENDANCE: 'attendance',
+  SALARY: 'salary',
+  PROFILE: 'profile',
 };
 
 export const ROUTE_PATHS = {
@@ -14,6 +16,8 @@ export const ROUTE_PATHS = {
   [ROUTES.DEPARTMENTS]: '/departments',
   [ROUTES.DESIGNATIONS]: '/designations',
   [ROUTES.ATTENDANCE]: '/attendance',
+  [ROUTES.SALARY]: '/salary',
+  [ROUTES.PROFILE]: '/profile',
 };
 
 export const EMPLOYEE_STATUS = {

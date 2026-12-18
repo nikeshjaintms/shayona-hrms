@@ -47,9 +47,21 @@ const AttendancePage = lazy(() =>
   })),
 );
 
+const SalaryPage = lazy(() =>
+  import("@/features/salary/SalaryPage").then((m) => ({
+    default: m.SalaryPage,
+  })),
+);
+
+const ProfilePage = lazy(() =>
+  import("@/features/profile/ProfilePage").then((m) => ({
+    default: m.ProfilePage,
+  })),
+);
+
 export function AppRoutes() {
   const user = useSelector((state) => state.auth.user);
-  const canAccessAttendance = ["admin", "hr"].includes(
+  const canAccessAdminOrHr = ["admin", "hr"].includes(
     String(user?.role || "").toLowerCase(),
   );
   const { data: healthData, isLoading: isCheckingHealth } = useGetHealthQuery();
@@ -60,7 +72,9 @@ export function AppRoutes() {
 
   const [hasUnsavedEmployeeForm, setHasUnsavedEmployeeForm] = useState(false);
   const activeView =
-    activeItem === ROUTES.ATTENDANCE && user?.role && !canAccessAttendance
+    (activeItem === ROUTES.ATTENDANCE || activeItem === ROUTES.SALARY) &&
+    user?.role &&
+    !canAccessAdminOrHr
       ? ROUTES.OVERVIEW
       : activeItem;
 
@@ -133,7 +147,7 @@ export function AppRoutes() {
         {activeView === ROUTES.OVERVIEW && (
           <ShiftDashboardPage
             onOpenEmployees={() => handleSelectRoute(ROUTES.EMPLOYEES)}
-            canAccessAttendance={canAccessAttendance}
+            canAccessAttendance={canAccessAdminOrHr}
           />
         )}
 
@@ -156,9 +170,11 @@ export function AppRoutes() {
         {activeView === ROUTES.DEPARTMENTS && <DepartmentsPage />}
 
         {activeView === ROUTES.DESIGNATIONS && <DesignationsPage />}
-        {activeView === ROUTES.ATTENDANCE && canAccessAttendance && (
+        {activeView === ROUTES.ATTENDANCE && canAccessAdminOrHr && (
           <AttendancePage />
         )}
+        {activeView === ROUTES.SALARY && canAccessAdminOrHr && <SalaryPage />}
+        {activeView === ROUTES.PROFILE && <ProfilePage />}
       </Suspense>
     </AppLayout>
   );

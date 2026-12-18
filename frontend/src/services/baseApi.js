@@ -53,6 +53,7 @@ export const baseApi = createApi({
     'MasterOptions',
     'department',
     'Designation',
+    'Salary',
   ],
   endpoints: () => ({}),
 });

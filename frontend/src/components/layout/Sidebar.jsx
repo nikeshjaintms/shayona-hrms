@@ -1,4 +1,4 @@
-import { ChevronLeft, Loader2, LogOut } from 'lucide-react';
+import { Loader2, LogOut } from 'lucide-react';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -16,8 +16,6 @@ function SidebarInner({
   user,
   onSelectItem,
   isCollapsed,
-  onToggleCollapse,
-  showCollapseToggle = true,
   onLogout,
   isLoggingOut = false,
 }) {
@@ -142,26 +140,6 @@ function SidebarInner({
             )}
           </Button>
         )}
-
-        {showCollapseToggle && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onToggleCollapse}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="h-9 w-full justify-center gap-2 text-xs font-semibold text-muted-foreground"
-          >
-            <ChevronLeft
-              className={cn(
-                'h-4 w-4 transition-transform duration-200',
-                isCollapsed && 'rotate-180'
-              )}
-            />
-            {!isCollapsed && <span>Collapse Menu</span>}
-          </Button>
-        )}
       </div>
     </div>
   );
@@ -172,7 +150,6 @@ export function Sidebar({
   user,
   onSelectItem,
   isCollapsed,
-  onToggleCollapse,
   isMobileOpen,
   onCloseMobile,
   onLogout,
@@ -201,7 +178,6 @@ export function Sidebar({
           user={user}
           onSelectItem={onSelectItem}
           isCollapsed={isCollapsed}
-          onToggleCollapse={onToggleCollapse}
           onLogout={onLogout}
           isLoggingOut={isLoggingOut}
         />
@@ -223,7 +199,6 @@ export function Sidebar({
             user={user}
             onSelectItem={handleMobileSelect}
             isCollapsed={false}
-            showCollapseToggle={false}
             onLogout={handleMobileLogout}
             isLoggingOut={isLoggingOut}
           />

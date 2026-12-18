@@ -45,7 +45,7 @@ export function DepartmentTable({
         <>
           <button
             type="button"
-            onClick={() => onOpenEmployees(item)}
+            onClick={() => onOpenEmployees?.(item)}
             className="cursor-pointer text-left font-semibold text-foreground hover:text-primary hover:underline"
           >
             {item.DepartmentName}
@@ -54,6 +54,25 @@ export function DepartmentTable({
             <div className="text-xs text-muted-foreground">{item.address}</div>
           )}
         </>
+      ),
+    },
+    {
+      key: 'employees',
+      header: 'Employees',
+      render: (item) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onOpenEmployees?.(item)}
+          className="h-7 rounded-full px-2.5 text-xs"
+        >
+          <Users className="h-3.5 w-3.5 text-primary" />
+          <span>
+            {item.employeeCount || 0}{' '}
+            {(item.employeeCount || 0) === 1 ? 'Employee' : 'Employees'}
+          </span>
+        </Button>
       ),
     },
     {

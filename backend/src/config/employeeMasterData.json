@@ -5,25 +5,6 @@
       "label": "Shayona Glass Decor Pvt Ltd"
     }
   ],
-  "departments": [
-    { "id": "01 - STAFF", "label": "STAFF" },
-    { "id": "02 - PRODUCTION", "label": "PRODUCTION" },
-    { "id": "03 - COATING", "label": "COATING" },
-    { "id": "04 - SCREEN PRINTING", "label": "SCREEN PRINTING" },
-    { "id": "05 - HOT STAMPING", "label": "HOT STAMPING" },
-    { "id": "06 - DECAL", "label": "DECAL" },
-    { "id": "07 - QUALITY", "label": "QUALITY" },
-    { "id": "08 - HR & ADMIN", "label": "HR & ADMIN" },
-    { "id": "09 - PACKING & DISPATCH", "label": "PACKING & DISPATCH" }
-  ],
-  "designations": [
-    { "id": "01 - STAFF", "label": "STAFF" },
-    { "id": "02 - OPERATOR", "label": "OPERATOR" },
-    { "id": "03 - SUPERVISOR", "label": "SUPERVISOR" },
-    { "id": "04 - MANAGER", "label": "MANAGER" },
-    { "id": "05 - HR EXECUTIVE", "label": "HR EXECUTIVE" },
-    { "id": "06 - HELPER", "label": "HELPER" }
-  ],
   "categories": [
     { "id": "01 - DEMO", "label": "DEMO" },
     { "id": "02 - PERMANENT", "label": "PERMANENT" },

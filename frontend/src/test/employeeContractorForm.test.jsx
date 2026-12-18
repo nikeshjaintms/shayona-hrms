@@ -145,15 +145,20 @@ describe('EmployeeFormView contractor mode', () => {
     expect(screen.getByLabelText(/permanent address/i)).toBeInTheDocument();
   });
 
-  it('shows empty Designation placeholder when Designation Master has no active records', () => {
-    const emptyDesigMasterOptions = { ...masterOptions, designations: [] };
-    const defaults = getNextEmployeeDefaults([], emptyDesigMasterOptions);
+  it('shows empty Department and Designation placeholders when Masters have no active records', () => {
+    const emptyMasterOptions = {
+      ...masterOptions,
+      departments: [],
+      designations: [],
+    };
+    const defaults = getNextEmployeeDefaults([], emptyMasterOptions);
+    expect(defaults.departmentId).toBe('');
     expect(defaults.designationId).toBe('');
 
     render(
       <EmployeeFormView
         formData={defaults}
-        masterOptions={emptyDesigMasterOptions}
+        masterOptions={emptyMasterOptions}
         mode="add"
         employees={[]}
         contractors={contractors}
@@ -167,6 +172,12 @@ describe('EmployeeFormView contractor mode', () => {
     );
 
     fireEvent.click(screen.getByRole('tab', { name: /department & job/i }));
+    expect(screen.getByLabelText(/^department/i)).toHaveValue('');
+    expect(
+      screen.getByRole('option', {
+        name: /no active departments in department master/i,
+      })
+    ).toBeInTheDocument();
     const desigSelect = screen.getByLabelText(/^designation/i);
     expect(desigSelect).toHaveValue('');
     expect(

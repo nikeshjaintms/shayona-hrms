@@ -2,7 +2,8 @@ const express = require("express");
 const employeeController = require("../controllers/employeeController");
 const { requireAuth, requireRole } = require("../middlewares/authMiddleware");
 const {
-  handleEmployeePhotoUpload
+  handleEmployeePhotoUpload,
+  handleEmployeeWorkbookUpload
 } = require("../middlewares/uploadMiddleware");
 const {
   validateBulkDeleteBody,
@@ -17,6 +18,11 @@ router.use(requireAuth);
 
 router.get("/", employeeController.list);
 router.get("/master-options", employeeController.masterOptions);
+router.get(
+  "/template",
+  requireAdminOrHr,
+  employeeController.downloadTemplateWorkbook
+);
 router.post(
   "/",
   requireAdminOrHr,
@@ -31,6 +37,17 @@ router.post(
   employeeController.bulkDelete
 );
 router.post("/import", requireAdminOrHr, employeeController.importCsv);
+router.post(
+  "/import-workbook",
+  requireAdminOrHr,
+  handleEmployeeWorkbookUpload,
+  employeeController.importWorkbook
+);
+router.post(
+  "/import-errors-workbook",
+  requireAdminOrHr,
+  employeeController.downloadImportErrorsWorkbook
+);
 
 router.get("/:id", validatePositiveIntParam("id"), employeeController.getById);
 router.put(

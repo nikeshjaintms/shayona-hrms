@@ -25,11 +25,11 @@ export function Modal({
         <DialogPrimitive.Content
           aria-labelledby={titleId}
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-border bg-card shadow-xl outline-none',
+            'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card shadow-xl outline-none',
             maxWidthClass
           )}
         >
-          <div className="flex items-center justify-between border-b border-border bg-[#f8fcfe] px-5 py-3.5">
+          <div className="flex items-center justify-between rounded-t-2xl border-b border-border bg-[#f8fcfe] px-5 py-3.5">
             <div>
               <DialogPrimitive.Title
                 id={titleId}
@@ -60,7 +60,7 @@ export function Modal({
           <div>{children}</div>
 
           {footer && (
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-[#f8fcfe] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-end gap-2 rounded-b-2xl border-t border-border bg-[#f8fcfe] px-5 py-3">
               {footer}
             </div>
           )}

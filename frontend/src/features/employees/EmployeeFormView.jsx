@@ -74,9 +74,34 @@ export function EmployeeFormView({
 
   useEffect(() => {
     if (!isDirty) {
-      reset(formData);
+      const depts = masterOptions.departments || [];
+      const desigs = masterOptions.designations || [];
+      const deptValid =
+        mode !== 'edit' ||
+        masterOptions.isLoading ||
+        !formData.departmentId ||
+        depts.some((d) => d.id === formData.departmentId);
+      const desigValid =
+        mode !== 'edit' ||
+        masterOptions.isLoading ||
+        !formData.designationId ||
+        desigs.some((d) => d.id === formData.designationId);
+      reset({
+        ...formData,
+        ...(deptValid ? {} : { departmentId: '', departmentName: '' }),
+        ...(desigValid ? {} : { designationId: '', designationName: '' }),
+      });
     }
-  }, [selectedId, mode, formData, isDirty, reset]);
+  }, [
+    selectedId,
+    mode,
+    formData,
+    isDirty,
+    reset,
+    masterOptions.isLoading,
+    masterOptions.departments,
+    masterOptions.designations,
+  ]);
 
   useEffect(() => {
     onDirtyChange?.(isEditing && isDirty);

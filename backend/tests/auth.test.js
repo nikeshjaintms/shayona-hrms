@@ -102,4 +102,71 @@ describe("Auth & Health Module (/api/auth, /api/health)", () => {
       .set("Cookie", cookiePair);
     expect(replayRes.status).toBe(401);
   });
+
+  it("loads and updates the signed-in user's profile without allowing role escalation", async () => {
+    const pool = getPool();
+    const agent = request.agent(app);
+    await agent.post("/api/auth/login").send({
+      email: "employee@shayonaglass.com",
+      password: "Employee@123"
+    });
+
+    const profileRes = await agent.get("/api/auth/profile");
+    expect(profileRes.status).toBe(200);
+    expect(profileRes.body.user.email).toBe("employee@shayonaglass.com");
+    expect(profileRes.body.user.role).toBe("employee");
+
+    const updateRes = await agent.patch("/api/auth/profile").send({
+      name: "Aarav K. Mehta",
+      department: "Production",
+      role: "admin"
+    });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.user.name).toBe("Aarav K. Mehta");
+    expect(updateRes.body.user.department).toBe("Production");
+    expect(updateRes.body.user.role).toBe("employee");
+
+    // Restore original seeded test user fields
+    await pool.query(
+      "UPDATE users SET name = ?, department = ? WHERE email = ?",
+      ["Aarav Mehta", "Glass Production", "employee@shayonaglass.com"]
+    );
+  });
+
+  it("validates current password and updates password via PUT /api/auth/password", async () => {
+    const agent = request.agent(app);
+    await agent.post("/api/auth/login").send({
+      email: "employee@shayonaglass.com",
+      password: "Employee@123"
+    });
+
+    const wrongRes = await agent.put("/api/auth/password").send({
+      currentPassword: "WrongPassword",
+      newPassword: "NewPassword@123",
+      confirmPassword: "NewPassword@123"
+    });
+    expect(wrongRes.status).toBe(400);
+
+    try {
+      const okRes = await agent.put("/api/auth/password").send({
+        currentPassword: "Employee@123",
+        newPassword: "NewPassword@123",
+        confirmPassword: "NewPassword@123"
+      });
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.success).toBe(true);
+
+      const newLogin = await request(app).post("/api/auth/login").send({
+        email: "employee@shayonaglass.com",
+        password: "NewPassword@123"
+      });
+      expect(newLogin.status).toBe(200);
+    } finally {
+      await agent.put("/api/auth/password").send({
+        currentPassword: "NewPassword@123",
+        newPassword: "Employee@123",
+        confirmPassword: "Employee@123"
+      });
+    }
+  });
 });

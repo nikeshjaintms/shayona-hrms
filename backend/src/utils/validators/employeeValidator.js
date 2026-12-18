@@ -331,8 +331,7 @@ function normalizeEmployeePayload(payload = {}) {
   const companyId =
     String(payload.companyId || "").trim() ||
     "01 - Shayona Glass Decor Pvt Ltd";
-  const departmentId =
-    String(payload.departmentId || "").trim() || "01 - STAFF";
+  const departmentId = String(payload.departmentId || "").trim();
   const designationId = String(payload.designationId || "").trim();
   const categoryId = String(payload.categoryId || "").trim() || "01 - DEMO";
   const isContractor = isContractorCategory(categoryId);
@@ -380,7 +379,7 @@ function normalizeEmployeePayload(payload = {}) {
     departmentId,
     departmentName:
       String(payload.departmentName || "").trim() ||
-      extractLabelFromComposite(departmentId, "STAFF"),
+      extractLabelFromComposite(departmentId, ""),
     designationId,
     designationName:
       String(payload.designationName || "").trim() ||

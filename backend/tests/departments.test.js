@@ -52,6 +52,7 @@ describe("Departments Module (/api/departments)", () => {
     await agent.post("/api/employees").send(buildValidEmployee());
     const unrelatedEmployee = await agent.get("/api/departments");
     expect(unrelatedEmployee.body.departments[0].employeeCount).toBe(0);
+    expect(unrelatedEmployee.body.stats.totalAssigned).toBe(0);
 
     const deleted = await agent.delete(`/api/departments/${id}`);
     expect(deleted.status).toBe(200);
@@ -72,6 +73,8 @@ describe("Departments Module (/api/departments)", () => {
       .send({ employeeIds: [employee.body.employee.id] });
 
     expect(assigned.status).toBe(200);
+    expect(assigned.body.employees[0].categoryId).toBe("02 - PERMANENT");
+    expect(assigned.body.employees[0].departmentName).toBe("Assembly");
     expect(
       (await agent.delete(`/api/departments/${department.body.department.id}`))
         .status

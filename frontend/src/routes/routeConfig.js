@@ -3,7 +3,9 @@ import {
   CalendarCheck2,
   HardHat,
   LayoutGrid,
+  UserCircle,
   Users,
+  WalletCards,
 } from 'lucide-react';
 import { ROUTE_PATHS, ROUTES } from '@/constants/appConstants';
 
@@ -26,7 +28,17 @@ export const SIDEBAR_GROUPS = [
         icon: CalendarCheck2,
         allowedRoles: ['admin', 'hr'],
       },
+      {
+        id: ROUTES.SALARY,
+        label: 'Salary',
+        icon: WalletCards,
+        allowedRoles: ['admin', 'hr'],
+      },
     ],
+  },
+  {
+    label: 'Account',
+    items: [{ id: ROUTES.PROFILE, label: 'My Profile', icon: UserCircle }],
   },
 ];
 

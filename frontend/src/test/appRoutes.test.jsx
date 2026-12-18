@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import authReducer from '@/features/auth/authSlice';
 import { AppRoutes } from '@/routes/AppRoutes';
@@ -58,5 +58,111 @@ describe('AppRoutes', () => {
     );
 
     expect(await screen.findByText('Daily punch summary')).toBeInTheDocument();
+  });
+
+  it('renders the profile page on the /profile route', async () => {
+    window.history.replaceState(null, '', '/profile');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const body = url.includes('/api/auth/profile')
+        ? {
+            success: true,
+            user: {
+              id: '1',
+              name: 'HR Manager',
+              email: 'hr@shayonaglass.com',
+              role: 'hr',
+              department: 'PLANNING',
+              employeeId: '0002',
+              isActive: true,
+            },
+            employee: null,
+          }
+        : url.includes('/api/departments')
+          ? { success: true, departments: [] }
+          : { success: true, status: 'connected' };
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    render(
+      <Provider store={createTestStore()}>
+        <AppRoutes />
+      </Provider>
+    );
+
+    expect(
+      await screen.findByText('Account & Contact Details', {}, { timeout: 3000 })
+    ).toBeInTheDocument();
+  });
+
+  it('redirects employee role away from /salary and /attendance', async () => {
+    window.history.replaceState(null, '', '/salary');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      return new Response(JSON.stringify({ success: true, status: 'connected' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const employeeStore = configureStore({
+      reducer: {
+        [baseApi.reducerPath]: baseApi.reducer,
+        auth: authReducer,
+      },
+      preloadedState: {
+        auth: {
+          user: { id: '2', name: 'Worker', role: 'employee' },
+          isAuthenticated: true,
+          isCheckingAuth: false,
+        },
+      },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(baseApi.middleware),
+    });
+
+    render(
+      <Provider store={employeeStore}>
+        <AppRoutes />
+      </Provider>
+    );
+
+    expect(window.location.pathname).toBe('/');
+    expect(screen.queryByText('Salary Structures')).not.toBeInTheDocument();
+  });
+
+  it('renders only the icon-only sidebar toggle in header without the bottom sidebar toggle', async () => {
+    window.history.replaceState(null, '', '/profile');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      return new Response(JSON.stringify({ success: true, status: 'connected' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    render(
+      <Provider store={createTestStore()}>
+        <AppRoutes />
+      </Provider>
+    );
+
+    const collapseButton = await screen.findByRole('button', {
+      name: 'Collapse sidebar',
+    });
+    expect(collapseButton.textContent).toBe('');
+    expect(screen.queryByText('Collapse Menu')).not.toBeInTheDocument();
+
+    fireEvent.click(collapseButton);
+    const expandButton = screen.getByRole('button', {
+      name: 'Expand sidebar',
+    });
+    expect(expandButton.textContent).toBe('');
+
+    fireEvent.click(expandButton);
+    expect(
+      screen.getByRole('button', { name: 'Collapse sidebar' })
+    ).toBeInTheDocument();
   });
 });

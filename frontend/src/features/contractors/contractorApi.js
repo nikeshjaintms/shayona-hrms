@@ -43,6 +43,7 @@ export const contractorApi = baseApi.injectEndpoints({
         'Contractor',
         { type: 'Contractor', id: String(id) },
         'Employee',
+        'Salary',
       ],
     }),
 

@@ -54,4 +54,18 @@ function handleEmployeePhotoUpload(req, res, next) {
   });
 }
 
-module.exports = { handleEmployeePhotoUpload };
+const MAX_WORKBOOK_BYTES = 10 * 1024 * 1024;
+
+const uploadEmployeeWorkbook = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_WORKBOOK_BYTES }
+}).single("employeeWorkbook");
+
+function handleEmployeeWorkbookUpload(req, res, next) {
+  return uploadEmployeeWorkbook(req, res, (err) => {
+    if (err) return next(err);
+    return next();
+  });
+}
+
+module.exports = { handleEmployeePhotoUpload, handleEmployeeWorkbookUpload };

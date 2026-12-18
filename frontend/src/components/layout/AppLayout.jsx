@@ -30,7 +30,6 @@ export function AppLayout({
         user={user}
         onSelectItem={onSelectItem}
         isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
         isMobileOpen={isMobileOpen}
         onCloseMobile={() => setIsMobileOpen(false)}
         onLogout={onLogout}
@@ -46,6 +45,9 @@ export function AppLayout({
         <Header
           activeLabel={activeLabel}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
+          isSidebarCollapsed={isCollapsed}
+          onToggleSidebarCollapse={() => setIsCollapsed((prev) => !prev)}
+          onOpenProfile={() => onSelectItem('profile')}
           user={user}
           onLogout={onLogout}
           isLoggingOut={isLoggingOut}

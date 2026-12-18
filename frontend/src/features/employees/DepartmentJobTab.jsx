@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Field } from './EmployeeFormField';
 import { getControlClass, selectBaseClass } from './employeeFormStyles';
@@ -63,7 +64,12 @@ export function DepartmentJobTab({
           >
             <select
               id={cfg.id}
-              value={formData[cfg.idField]}
+              value={
+                cfg.idField === 'companyId' ||
+                cfg.options.some((option) => option.id === formData[cfg.idField])
+                  ? formData[cfg.idField]
+                  : ''
+              }
               aria-invalid={Boolean(fieldErrors[cfg.idField])}
               onChange={(e) =>
                 onCompositeSelect(
@@ -79,14 +85,20 @@ export function DepartmentJobTab({
                 Boolean(fieldErrors[cfg.idField])
               )}
             >
-              {cfg.idField === 'designationId' && !formData[cfg.idField] && (
-                <option value="">
-                  {cfg.options.length > 0
-                    ? 'Select designation...'
-                    : 'No active designations in Designation Master'}
-                </option>
-              )}
-              {formData[cfg.idField] &&
+              {(cfg.idField === 'departmentId' || cfg.idField === 'designationId') &&
+                !cfg.options.some((option) => option.id === formData[cfg.idField]) && (
+                  <option value="">
+                    {cfg.options.length > 0
+                      ? cfg.idField === 'departmentId'
+                        ? 'Select department...'
+                        : 'Select designation...'
+                      : cfg.idField === 'departmentId'
+                        ? 'No active departments in Department Master'
+                        : 'No active designations in Designation Master'}
+                  </option>
+                )}
+              {cfg.idField === 'companyId' &&
+                formData[cfg.idField] &&
                 !cfg.options.some(
                   (option) => option.id === formData[cfg.idField]
                 ) && (
@@ -159,17 +171,16 @@ export function DepartmentJobTab({
           required
           error={fieldErrors.joiningDate}
         >
-          <Input
+          <DatePicker
             id="emp-join"
-            type="date"
+            ariaLabel="Joining Date"
             value={formData.joiningDate}
-            aria-invalid={Boolean(fieldErrors.joiningDate)}
-            onChange={(e) =>
-              onDateChange('joiningDate', 'joiningDateEnabled', e.target.value)
+            ariaInvalid={Boolean(fieldErrors.joiningDate)}
+            onChange={(nextDate) =>
+              onDateChange('joiningDate', 'joiningDateEnabled', nextDate)
             }
             onBlur={() => onValidateField('joiningDate')}
             disabled={!isEditing}
-            className={getControlClass('h-10', Boolean(fieldErrors.joiningDate))}
           />
         </Field>
 
@@ -180,17 +191,17 @@ export function DepartmentJobTab({
           hint={formData.status === 'Resigned' ? 'Required' : 'Optional'}
           error={fieldErrors.resignDate}
         >
-          <Input
+          <DatePicker
             id="emp-resign"
-            type="date"
+            ariaLabel="Resign Date"
+            clearable
             value={formData.resignDate}
-            aria-invalid={Boolean(fieldErrors.resignDate)}
-            onChange={(e) =>
-              onDateChange('resignDate', 'resignDateEnabled', e.target.value)
+            ariaInvalid={Boolean(fieldErrors.resignDate)}
+            onChange={(nextDate) =>
+              onDateChange('resignDate', 'resignDateEnabled', nextDate)
             }
             onBlur={() => onValidateField('resignDate')}
             disabled={!isEditing}
-            className={getControlClass('h-10', Boolean(fieldErrors.resignDate))}
           />
         </Field>
 

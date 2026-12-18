@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { DataTable, DataTablePagination } from "@/components/ui/table";
 import { ROSTER_TABS } from "@/constants/appConstants";
@@ -223,9 +224,6 @@ export function ShiftDashboardPage({
     const label = String(department?.label || "").trim();
     const name = label.includes(" - ") ? label.split(" - ").slice(1).join(" - ").trim() : label;
     if (name) deptSet.add(name);
-  }
-  for (const emp of employees) {
-    if (emp.departmentName) deptSet.add(emp.departmentName);
   }
   const dynamicDepartments = Array.from(deptSet).sort((a, b) =>
     a.localeCompare(b),
@@ -482,15 +480,19 @@ export function ShiftDashboardPage({
                 Attendance recorded for the selected date.
               </p>
             </div>
-            <label className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground">
+            <label
+              htmlFor="overview-attendance-date"
+              className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground"
+            >
               Attendance date
-              <Input
-                type="date"
-                required
+              <DatePicker
+                id="overview-attendance-date"
+                ariaLabel="Attendance date"
+                align="right"
                 value={attendanceDate}
-                onChange={(event) => {
-                  if (event.target.value) {
-                    setAttendanceDate(event.target.value);
+                onChange={(nextDate) => {
+                  if (nextDate) {
+                    setAttendanceDate(nextDate);
                     setAttendancePage(1);
                   }
                 }}
@@ -575,6 +577,7 @@ export function ShiftDashboardPage({
             <DataTable
               columns={attendanceColumns}
               rows={attendanceRecords}
+              getRowKey={(row) => row.employeeId}
               page={attendancePage}
               pageSize={attendancePageSize}
               isLoading={isLoadingAttendance}

@@ -6,6 +6,25 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/api/auth/me',
       providesTags: ['Auth'],
     }),
+    getProfile: builder.query({
+      query: () => '/api/auth/profile',
+      providesTags: ['Auth'],
+    }),
+    updateProfile: builder.mutation({
+      query: (payload) => ({
+        url: '/api/auth/profile',
+        method: 'PATCH',
+        body: payload,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+    changePassword: builder.mutation({
+      query: (payload) => ({
+        url: '/api/auth/password',
+        method: 'PUT',
+        body: payload,
+      }),
+    }),
     getHealth: builder.query({
       query: () => '/api/health',
     }),
@@ -36,6 +55,9 @@ export const authApi = baseApi.injectEndpoints({
 
 export const {
   useGetMeQuery,
+  useGetProfileQuery,
+  useUpdateProfileMutation,
+  useChangePasswordMutation,
   useGetHealthQuery,
   useLoginMutation,
   useLogoutMutation,

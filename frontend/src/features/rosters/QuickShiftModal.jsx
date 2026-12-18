@@ -1,6 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 
@@ -155,12 +156,11 @@ export function QuickShiftModal({
                 >
                   From Date
                 </label>
-                <Input
+                <DatePicker
                   id="modal-start-date"
-                  type="date"
+                  ariaLabel="From Date"
                   value={modalStartDate}
-                  onChange={(e) => onChangeStartDate(e.target.value)}
-                  className="h-10"
+                  onChange={onChangeStartDate}
                 />
               </div>
               <div className="space-y-1.5">
@@ -170,13 +170,13 @@ export function QuickShiftModal({
                 >
                   To Date
                 </label>
-                <Input
+                <DatePicker
                   id="modal-end-date"
-                  type="date"
+                  ariaLabel="To Date"
+                  align="right"
                   min={modalStartDate}
                   value={modalEndDate}
-                  onChange={(e) => onChangeEndDate(e.target.value)}
-                  className="h-10"
+                  onChange={onChangeEndDate}
                 />
               </div>
             </div>

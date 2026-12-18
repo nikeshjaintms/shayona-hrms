@@ -1,4 +1,8 @@
 const ExcelJS = require("exceljs");
+const attendanceService = require("../src/services/attendanceService");
+const {
+  generatePeriodicAttendanceReportPdf
+} = require("../src/utils/periodicReportPdf");
 const {
   app,
   buildValidEmployee,
@@ -570,5 +574,154 @@ describe("Attendance Module (/api/attendance)", () => {
       `/api/attendance/punches?employeeId=${employeeId}&date=2026-12-02`
     );
     expect(remainingDay.body.punches).toHaveLength(2);
+  });
+
+  it("generates periodic attendance report data and PDF download", async () => {
+    expect(
+      (
+        await request(app).get(
+          "/api/attendance/periodic-report/pdf?fromDate=2026-11-01&toDate=2026-11-30"
+        )
+      ).status
+    ).toBe(401);
+    expect(
+      (
+        await employeeAgent.get(
+          "/api/attendance/periodic-report/pdf?fromDate=2026-11-01&toDate=2026-11-30"
+        )
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await hrAgent.get(
+          "/api/attendance/periodic-report/pdf?fromDate=2026-11-30&toDate=2026-11-01"
+        )
+      ).status
+    ).toBe(400);
+    expect(
+      (
+        await hrAgent.get(
+          "/api/attendance/periodic-report/pdf?fromDate=2026-11-01&toDate=2026-11-30"
+        )
+      ).status
+    ).toBe(404);
+
+    const empRes = await adminAgent.post("/api/employees").send(
+      buildValidEmployee({
+        employeeCode: "0001",
+        email: "sachin@example.com",
+        swipeCardNo: "CARD-0001",
+        name: "Sachin Thakorbhai Patel",
+        departmentName: "STAFF",
+        shift1: "NA"
+      })
+    );
+    expect(empRes.status).toBe(201);
+    const employeeId = empRes.body.employee.id;
+
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId,
+      date: "2026-11-02",
+      punchPairs: [{ checkIn: "06:21", checkOut: "18:40" }]
+    });
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId,
+      date: "2026-11-03",
+      punchPairs: [{ checkIn: "06:31", checkOut: "18:30" }]
+    });
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId,
+      date: "2026-11-04",
+      punchPairs: [{ checkIn: "22:00", checkOut: "06:00" }],
+      checkOutNextDay: true
+    });
+
+    const reportData = await attendanceService.getPeriodicAttendanceReportData({
+      fromDate: "2026-11-01",
+      toDate: "2026-11-30",
+      employeeId
+    });
+    expect(reportData.reports).toHaveLength(1);
+    expect(reportData.reports[0]).toMatchObject({
+      companyName: "Shayona Glass Decor Pvt Ltd",
+      totalWrkHrs: "32:18"
+    });
+    expect(reportData.reports[0].rows).toEqual([
+      expect.objectContaining({
+        dateTm: "02/11/2026",
+        inTime: "06.21",
+        outTime: "18.40",
+        shift: "NA",
+        inDate: "02/11/2026",
+        outDate: "02/11/2026",
+        wrkHrs: "12.19",
+        status: ""
+      }),
+      expect.objectContaining({
+        dateTm: "03/11/2026",
+        inTime: "06.31",
+        outTime: "18.30",
+        shift: "NA",
+        inDate: "03/11/2026",
+        outDate: "03/11/2026",
+        wrkHrs: "11.59",
+        status: ""
+      }),
+      expect.objectContaining({
+        dateTm: "04/11/2026",
+        inTime: "22.00",
+        outTime: "06.00",
+        shift: "NA",
+        inDate: "04/11/2026",
+        outDate: "05/11/2026",
+        wrkHrs: "08.00",
+        status: ""
+      })
+    ]);
+
+    const pdfRes = await hrAgent
+      .get(
+        `/api/attendance/periodic-report/pdf?fromDate=2026-11-01&toDate=2026-11-30&employeeId=${employeeId}`
+      )
+      .buffer(true)
+      .parse(parseWorkbook);
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers["content-type"]).toContain("application/pdf");
+    expect(pdfRes.headers["content-disposition"]).toContain(
+      "Periodic-Report-0001-2026-11-01_to_2026-11-30.pdf"
+    );
+    expect(pdfRes.body.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(
+      pdfRes.body.toString("latin1").match(/\/Type \/Page\b/g)
+    ).toHaveLength(1);
+
+    const longShiftPdf = await generatePeriodicAttendanceReportPdf([
+      {
+        companyName: "Shayona Glass Decor Pvt Ltd",
+        fromDateDmy: "01/12/2026",
+        toDateDmy: "18/12/2026",
+        employee: {
+          employeeCode: "0002",
+          name: "Priya Sharma",
+          departmentName: "HR & ADMIN"
+        },
+        rows: [
+          {
+            dateTm: "01/12/2026",
+            inTime: "09.00",
+            outTime: "18.00",
+            shift: "General (09:00 - 18:00)",
+            inDate: "01/12/2026",
+            outDate: "01/12/2026",
+            wrkHrs: "08.00",
+            status: ""
+          }
+        ],
+        totalWrkHrs: "08:00"
+      }
+    ]);
+    expect(
+      longShiftPdf.toString("latin1").match(/\/Type \/Page\b/g)
+    ).toHaveLength(1);
   });
 });

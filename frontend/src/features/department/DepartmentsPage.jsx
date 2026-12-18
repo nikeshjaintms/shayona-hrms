@@ -1,15 +1,19 @@
-
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 
+import { AssignDepartmentEmployeesModal } from './AssignDepartmentEmployeesModal';
+import { DepartmentEmployeesView } from './DepartmentEmployeesView';
 import { DepartmentFormModal } from './DepartmentFormModal';
 import { DepartmentTable } from './DepartmentTable';
 
 import {
+  useAssignEmployeesToDepartmentMutation,
   useCreateDepartmentMutation,
   useDeleteDepartmentMutation,
+  useGetDepartmentEmployeesQuery,
   useGetDepartmentsQuery,
+  useRemoveEmployeeFromDepartmentMutation,
   useUpdateDepartmentMutation,
 } from './departmentApi';
 
@@ -24,12 +28,20 @@ export function DepartmentsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const [empSearchInput, setEmpSearchInput] = useState('');
+  const debouncedEmpSearch = useDebouncedValue(empSearchInput, 300);
+  const [empPage, setEmpPage] = useState(1);
+  const [empPageSize, setEmpPageSize] = useState(10);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [modalInitialData, setModalInitialData] = useState(
     EMPTY_DEPARTMENT_FORM
   );
   const [modalError, setModalError] = useState('');
+
+  const [activeDepartmentId, setActiveDepartmentId] = useState(null);
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
 
   const {
     data: departmentsData,
@@ -42,13 +54,29 @@ export function DepartmentsPage() {
     limit: pageSize,
   });
 
+  const {
+    data: drilldownData,
+    isFetching: isLoadingEmployees,
+    error: drilldownError,
+    refetch: refetchDepartmentEmployees,
+  } = useGetDepartmentEmployeesQuery(
+    {
+      departmentId: activeDepartmentId,
+      search: debouncedEmpSearch,
+      page: empPage,
+      limit: empPageSize,
+    },
+    { skip: !activeDepartmentId }
+  );
+
   const [createDepartment, { isLoading: isCreating }] =
     useCreateDepartmentMutation();
-
   const [updateDepartment, { isLoading: isUpdating }] =
     useUpdateDepartmentMutation();
-
   const [deleteDepartment] = useDeleteDepartmentMutation();
+  const [assignEmployees, { isLoading: isAssigning }] =
+    useAssignEmployeesToDepartmentMutation();
+  const [removeEmployee] = useRemoveEmployeeFromDepartmentMutation();
 
   const departments = departmentsData?.departments || [];
   const pagination = departmentsData?.pagination || {
@@ -67,18 +95,38 @@ export function DepartmentsPage() {
     ),
   };
 
+  const selectedDeptFromList = activeDepartmentId
+    ? departments.find((d) => String(d.id) === String(activeDepartmentId)) ||
+      null
+    : null;
+  const matchedDrilldown =
+    activeDepartmentId &&
+    String(drilldownData?.Department?.id) === String(activeDepartmentId)
+      ? drilldownData
+      : null;
+  const activeDepartment = activeDepartmentId
+    ? matchedDrilldown?.Department || selectedDeptFromList
+    : null;
+  const assignedEmployees = matchedDrilldown?.employees || [];
+  const assignedPagination = matchedDrilldown?.pagination || {
+    total: assignedEmployees.length,
+    page: empPage,
+    limit: empPageSize,
+    totalPages: 1,
+  };
+
   const isSaving = isCreating || isUpdating;
-const openAddModal = () => {
-  setEditingId(null);
 
-  setModalInitialData({
-    ...EMPTY_DEPARTMENT_FORM,
-    DepartmentCode: getNextDepartmentCode(departments),
-  });
+  const openAddModal = () => {
+    setEditingId(null);
+    setModalInitialData({
+      ...EMPTY_DEPARTMENT_FORM,
+      DepartmentCode: getNextDepartmentCode(departments),
+    });
+    setModalError('');
+    setModalOpen(true);
+  };
 
-  setModalError('');
-  setModalOpen(true);
-};
   const openEditModal = (department) => {
     setEditingId(department.id);
     setModalInitialData({ ...department });
@@ -106,56 +154,132 @@ const openAddModal = () => {
     }
   };
 
- const handleDelete = async (department) => {
-  const ok = window.confirm(
-    `Delete department "${department.DepartmentCode} - ${department.DepartmentName}"?`
-  );
-
-  if (!ok) return;
-
-  try {
-    await deleteDepartment(department.id).unwrap();
-
-    toast.success(
-      `Deleted department ${department.DepartmentName}.`
+  const handleDelete = async (department) => {
+    const ok = window.confirm(
+      `Delete department "${department.DepartmentCode} - ${department.DepartmentName}"?`
     );
-  } catch (err) {
-    toast.error(
-      err?.data?.message || 'Unable to delete department.'
+
+    if (!ok) return;
+
+    try {
+      await deleteDepartment(department.id).unwrap();
+      toast.success(`Deleted department ${department.DepartmentName}.`);
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to delete department.');
+    }
+  };
+
+  const handleAssignSubmit = async (selectedIds) => {
+    if (!activeDepartment || selectedIds.length === 0) return;
+    try {
+      const res = await assignEmployees({
+        departmentId: activeDepartment.id,
+        employeeIds: selectedIds,
+      }).unwrap();
+      setAssignModalOpen(false);
+      toast.success(res.message || 'Employees assigned to department.');
+    } catch (err) {
+      toast.error(err?.data?.message || 'Unable to assign employees.');
+    }
+  };
+
+  const handleRemoveAssignedEmployee = async (emp) => {
+    if (!activeDepartment) return;
+    const ok = window.confirm(
+      `Remove "${emp.employeeCode} - ${emp.name}" from ${activeDepartment.DepartmentName}?`
     );
-  }
-};
+    if (!ok) return;
+
+    try {
+      await removeEmployee({
+        departmentId: activeDepartment.id,
+        employeeId: emp.id,
+      }).unwrap();
+      toast.success(`Removed ${emp.name} from ${activeDepartment.DepartmentName}.`);
+    } catch (err) {
+      toast.error(
+        err?.data?.message || 'Unable to remove employee from department.'
+      );
+    }
+  };
 
   return (
     <div className="space-y-5">
-      <DepartmentTable
-        departments={departments}
-        stats={stats}
-        pagination={pagination}
-        page={page}
-        pageSize={pageSize}
-        isLoading={isLoadingDepartments}
-        errorMessage={
-          departmentsError?.data?.message ||
-          (departmentsError ? 'Failed to load departments.' : '')
-        }
-        onRetry={refetchDepartments}
-        searchQuery={searchInput}
-        onSearchChange={(val) => {
-          setSearchInput(val);
-          setPage(1);
-        }}
-        onSearchSubmit={(e) => {
-          e.preventDefault();
-        }}
-        onPageChange={setPage}
-        onPageSizeChange={(nextLimit) => {
-          setPageSize(nextLimit);
-          setPage(1);
-        }}
-        onOpenAdd={openAddModal}
-        onOpenEdit={openEditModal}
-        onDelete={handleDelete}
+      {activeDepartment ? (
+        <DepartmentEmployeesView
+          department={activeDepartment}
+          employees={assignedEmployees}
+          pagination={assignedPagination}
+          page={empPage}
+          pageSize={empPageSize}
+          searchQuery={empSearchInput}
+          isLoading={isLoadingEmployees}
+          errorMessage={
+            drilldownError?.data?.message ||
+            (drilldownError ? 'Failed to load department employees.' : '')
+          }
+          onRetry={refetchDepartmentEmployees}
+          onSearchChange={(val) => {
+            setEmpSearchInput(val);
+            setEmpPage(1);
+          }}
+          onPageChange={setEmpPage}
+          onPageSizeChange={(nextLimit) => {
+            setEmpPageSize(nextLimit);
+            setEmpPage(1);
+          }}
+          onBack={() => {
+            setActiveDepartmentId(null);
+            setEmpSearchInput('');
+            setEmpPage(1);
+          }}
+          onOpenAssignModal={() => setAssignModalOpen(true)}
+          onRemoveEmployee={handleRemoveAssignedEmployee}
+        />
+      ) : (
+        <DepartmentTable
+          departments={departments}
+          stats={stats}
+          pagination={pagination}
+          page={page}
+          pageSize={pageSize}
+          isLoading={isLoadingDepartments}
+          errorMessage={
+            departmentsError?.data?.message ||
+            (departmentsError ? 'Failed to load departments.' : '')
+          }
+          onRetry={refetchDepartments}
+          searchQuery={searchInput}
+          onSearchChange={(val) => {
+            setSearchInput(val);
+            setPage(1);
+          }}
+          onSearchSubmit={(e) => {
+            e.preventDefault();
+          }}
+          onPageChange={setPage}
+          onPageSizeChange={(nextLimit) => {
+            setPageSize(nextLimit);
+            setPage(1);
+          }}
+          onOpenAdd={openAddModal}
+          onOpenEdit={openEditModal}
+          onDelete={handleDelete}
+          onOpenEmployees={(item) => {
+            setEmpSearchInput('');
+            setEmpPage(1);
+            setActiveDepartmentId(item.id);
+          }}
+        />
+      )}
+
+      <AssignDepartmentEmployeesModal
+        key={activeDepartment?.id || 'assign-dept-idle'}
+        open={assignModalOpen && Boolean(activeDepartment)}
+        department={activeDepartment}
+        isAssigning={isAssigning}
+        onAssign={handleAssignSubmit}
+        onClose={() => setAssignModalOpen(false)}
       />
 
       <DepartmentFormModal

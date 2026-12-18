@@ -8,19 +8,16 @@ import { EmployeeBulkDeleteModal } from './EmployeeBulkDeleteModal';
 import { EmployeeDirectoryTable } from './EmployeeDirectoryTable';
 import { EmployeeFormView } from './EmployeeFormView';
 import {
+  downloadEmployeeImportErrorsWorkbookFile,
+  downloadEmployeeTemplateWorkbookFile,
   useBulkDeleteEmployeesMutation,
   useCreateEmployeeMutation,
   useDeleteEmployeeMutation,
   useGetEmployeeByIdQuery,
   useGetEmployeesQuery,
-  useImportEmployeesMutation,
+  useImportEmployeeWorkbookMutation,
   useUpdateEmployeeMutation,
 } from './employeeApi';
-import {
-  downloadEmployeeImportErrors,
-  downloadEmployeeUploadTemplate,
-  parseEmployeeCsv,
-} from './employeeCsv';
 import {
   getNextEmployeeDefaults,
   useEmployeeMasterOptions,
@@ -66,8 +63,9 @@ export function EmployeesPage({
   const [photoPreview, setPhotoPreview] = useState('');
   const [selectedBulkIds, setSelectedBulkIds] = useState([]);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
 
-  const csvInputRef = useRef(null);
+  const workbookInputRef = useRef(null);
 
   const masterOptions = useEmployeeMasterOptions();
 
@@ -97,8 +95,8 @@ export function EmployeesPage({
     useDeleteEmployeeMutation();
   const [bulkDeleteEmployees, { isLoading: isBulkDeleting }] =
     useBulkDeleteEmployeesMutation();
-  const [importEmployees, { isLoading: isImporting }] =
-    useImportEmployeesMutation();
+  const [importEmployeeWorkbook, { isLoading: isImporting }] =
+    useImportEmployeeWorkbookMutation();
 
   const employees = empData?.employees || [];
   const pagination = empData?.pagination || {
@@ -132,9 +130,26 @@ export function EmployeesPage({
       : null;
 
   const resolvedFormData =
-    formMode !== 'add' && detailEmployee
-      ? { ...effectiveFormData, ...detailEmployee }
-      : effectiveFormData;
+    formMode === FORM_MODES.ADD && !hasFormFieldChanges
+      ? {
+          ...effectiveFormData,
+          companyId: effectiveFormData.companyId || nextDefaults.companyId,
+          companyName: effectiveFormData.companyName || nextDefaults.companyName,
+          departmentId:
+            effectiveFormData.departmentId || nextDefaults.departmentId,
+          departmentName:
+            effectiveFormData.departmentName || nextDefaults.departmentName,
+          designationId:
+            effectiveFormData.designationId || nextDefaults.designationId,
+          designationName:
+            effectiveFormData.designationName || nextDefaults.designationName,
+          categoryId: effectiveFormData.categoryId || nextDefaults.categoryId,
+          categoryName:
+            effectiveFormData.categoryName || nextDefaults.categoryName,
+        }
+      : formMode !== 'add' && detailEmployee
+        ? { ...effectiveFormData, ...detailEmployee }
+        : effectiveFormData;
 
   useEffect(() => {
     return () => {
@@ -311,19 +326,39 @@ export function EmployeesPage({
     }
   };
 
-  const handleCsvFileChange = async (e) => {
+  const handleDownloadExcelTemplate = async () => {
+    setIsDownloadingTemplate(true);
+    try {
+      await downloadEmployeeTemplateWorkbookFile();
+    } catch (error) {
+      toast.error(
+        error?.message || 'Unable to download the employee Excel template.'
+      );
+    } finally {
+      setIsDownloadingTemplate(false);
+    }
+  };
+
+  const handleWorkbookFileChange = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Excel workbook must be 10 MB or smaller.');
+      return;
+    }
+    if (!file.name.toLowerCase().endsWith('.xlsx')) {
+      toast.error('Choose a valid .xlsx Excel employee workbook.');
+      return;
+    }
+
     try {
-      const text = await file.text();
-      const rows = parseEmployeeCsv(text);
-      const res = await importEmployees(rows).unwrap();
+      const res = await importEmployeeWorkbook(file).unwrap();
       if (res.errorRows?.length) {
-        downloadEmployeeImportErrors(res.errorRows);
+        await downloadEmployeeImportErrorsWorkbookFile(res.errorRows);
         toast.error(
-          `${res.message}. Downloaded error file with ${res.errorRows.length} invalid row(s).`
+          `${res.message}. Downloaded error Excel workbook with ${res.errorRows.length} invalid row(s).`
         );
       } else if (res.errors?.length) {
         toast.error(`${res.message}. Errors: ${res.errors.join('; ')}`);
@@ -336,7 +371,7 @@ export function EmployeesPage({
       toast.error(
         error?.data?.message ||
           error?.message ||
-          'Failed to import CSV file.'
+          'Failed to import Excel workbook.'
       );
     }
   };
@@ -361,10 +396,10 @@ export function EmployeesPage({
   return (
     <div className="space-y-5">
       <input
-        ref={csvInputRef}
+        ref={workbookInputRef}
         type="file"
-        accept=".csv,text/csv"
-        onChange={handleCsvFileChange}
+        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        onChange={handleWorkbookFileChange}
         className="hidden"
       />
 
@@ -408,6 +443,7 @@ export function EmployeesPage({
           }
           onRetry={refetchEmployees}
           isImporting={isImporting}
+          isDownloadingTemplate={isDownloadingTemplate}
           searchQuery={searchInput}
           statusFilter={statusFilter}
           selectedBulkIds={selectedBulkIds}
@@ -430,8 +466,8 @@ export function EmployeesPage({
           onToggleBulkId={toggleBulkId}
           onToggleSelectAll={toggleSelectAll}
           onOpenBulkModal={() => setShowBulkModal(true)}
-          onTriggerImport={() => csvInputRef.current?.click()}
-          onDownloadTemplate={() => downloadEmployeeUploadTemplate(employees)}
+          onTriggerImport={() => workbookInputRef.current?.click()}
+          onDownloadTemplate={handleDownloadExcelTemplate}
           onOpenContractors={onOpenContractors}
           onStartAdd={handleStartAdd}
           onOpenMaster={openMasterForEmployee}

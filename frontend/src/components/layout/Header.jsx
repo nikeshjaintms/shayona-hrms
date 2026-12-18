@@ -1,4 +1,4 @@
-import { Bell, Menu, Search } from 'lucide-react';
+import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,9 @@ function formatRoleLabel(role) {
 export function Header({
   activeLabel,
   onOpenMobileMenu,
+  isSidebarCollapsed = false,
+  onToggleSidebarCollapse,
+  onOpenProfile,
   user,
 }) {
   const initials = getUserInitials(user?.name);
@@ -43,6 +46,24 @@ export function Header({
         >
           <Menu className="h-5 w-5" />
         </Button>
+
+        {onToggleSidebarCollapse && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={onToggleSidebarCollapse}
+            aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden h-9 w-9 shrink-0 rounded-lg text-muted-foreground hover:text-foreground lg:inline-flex"
+          >
+            {isSidebarCollapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
+        )}
 
         <img
           src={shayonaLogo}
@@ -86,7 +107,13 @@ export function Header({
           />
         </Button>
 
-        <div className="flex items-center gap-2.5 rounded-full border border-border bg-card p-1 sm:pr-3">
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          title="View and edit my profile"
+          aria-label="Open my profile"
+          className="flex cursor-pointer items-center gap-2.5 rounded-full border border-border bg-card p-1 text-left transition-colors hover:border-primary/40 hover:bg-[#f8fcfe] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:pr-3"
+        >
           <div
             aria-hidden="true"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold tracking-wide text-white"
@@ -101,7 +128,7 @@ export function Header({
               {roleLabel}
             </span>
           </div>
-        </div>
+        </button>
       </div>
     </header>
   );

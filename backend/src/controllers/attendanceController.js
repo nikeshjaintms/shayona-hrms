@@ -1,4 +1,7 @@
 const attendanceService = require("../services/attendanceService");
+const {
+  generatePeriodicAttendanceReportPdf
+} = require("../utils/periodicReportPdf");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { sendSuccess } = require("../utils/response");
@@ -115,6 +118,28 @@ const downloadWorkbook = asyncHandler(async (req, res) => {
     .send(workbook);
 });
 
+const downloadPeriodicReportPdf = asyncHandler(async (req, res) => {
+  const { fromDate, toDate, reports } =
+    await attendanceService.getPeriodicAttendanceReportData({
+      fromDate: req.query.fromDate,
+      toDate: req.query.toDate,
+      department: req.query.department || "",
+      employeeId: req.query.employeeId || ""
+    });
+  const pdfBuffer = await generatePeriodicAttendanceReportPdf(reports);
+  const rangeLabel =
+    fromDate === toDate ? fromDate : `${fromDate}_to_${toDate}`;
+  const safeCode =
+    req.query.employeeId && reports[0]?.employee?.employeeCode
+      ? `-${String(reports[0].employee.employeeCode).replace(/[^A-Za-z0-9_-]/g, "")}`
+      : "";
+  return res
+    .status(200)
+    .type("application/pdf")
+    .attachment(`Periodic-Report${safeCode}-${rangeLabel}.pdf`)
+    .send(pdfBuffer);
+});
+
 module.exports = {
   list,
   listPunches,
@@ -125,5 +150,6 @@ module.exports = {
   importCsv,
   importWorkbook,
   createManual,
-  downloadWorkbook
+  downloadWorkbook,
+  downloadPeriodicReportPdf
 };

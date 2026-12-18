@@ -41,6 +41,7 @@ export function EmployeeDirectoryTable({
   errorMessage,
   onRetry,
   isImporting,
+  isDownloadingTemplate = false,
   searchQuery,
   statusFilter,
   selectedBulkIds,
@@ -303,17 +304,22 @@ export function EmployeeDirectoryTable({
                 ) : (
                   <Upload className="h-3.5 w-3.5" />
                 )}
-                Import CSV
+                {isImporting ? 'Importing...' : 'Import Excel'}
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isDownloadingTemplate}
                 onClick={onDownloadTemplate}
               >
-                <Download className="h-3.5 w-3.5" />
-                Download Template
+                {isDownloadingTemplate ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                {isDownloadingTemplate ? 'Preparing...' : 'Download Excel'}
               </Button>
 
               {onOpenContractors && (

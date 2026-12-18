@@ -29,6 +29,7 @@ export function DesignationTable({
   onOpenAdd,
   onOpenEdit,
   onDelete,
+  onOpenEmployees,
 }) {
   const columns = [
     {
@@ -41,9 +42,32 @@ export function DesignationTable({
       key: 'name',
       header: 'Designation Name',
       render: (item) => (
-        <span className="font-semibold text-foreground">
+        <button
+          type="button"
+          onClick={() => onOpenEmployees?.(item)}
+          className="cursor-pointer text-left font-semibold text-foreground hover:text-primary hover:underline"
+        >
           {item.DesignationName}
-        </span>
+        </button>
+      ),
+    },
+    {
+      key: 'employees',
+      header: 'Employees',
+      render: (item) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => onOpenEmployees?.(item)}
+          className="h-7 rounded-full px-2.5 text-xs"
+        >
+          <Users className="h-3.5 w-3.5 text-primary" />
+          <span>
+            {item.employeeCount || 0}{' '}
+            {(item.employeeCount || 0) === 1 ? 'Employee' : 'Employees'}
+          </span>
+        </Button>
       ),
     },
     {

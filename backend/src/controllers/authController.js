@@ -40,8 +40,34 @@ function me(req, res) {
   return sendSuccess(res, { user: req.user });
 }
 
+const getProfile = asyncHandler(async (req, res) => {
+  const profile = await authService.getProfile(req.user.id);
+  return sendSuccess(res, profile);
+});
+
+const updateProfile = asyncHandler(async (req, res) => {
+  const profile = await authService.updateProfile(
+    req.user.id,
+    req.validatedProfile
+  );
+  return sendSuccess(res, {
+    message: "Profile updated successfully",
+    ...profile
+  });
+});
+
+const changePassword = asyncHandler(async (req, res) => {
+  await authService.changePassword(req.user.id, req.validatedPasswordChange);
+  return sendSuccess(res, {
+    message: "Password updated successfully"
+  });
+});
+
 module.exports = {
   login,
   logout,
-  me
+  me,
+  getProfile,
+  updateProfile,
+  changePassword
 };

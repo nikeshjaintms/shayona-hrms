@@ -20,6 +20,9 @@ const {
 const {
   validateAndExpandRosterPayload
 } = require("../utils/validators/rosterValidator");
+const {
+  validateSalaryPayload
+} = require("../utils/validators/salaryValidator");
 
 const loginBodySchema = z.object({
   email: z
@@ -106,6 +109,13 @@ function validateDesignationBody(req, _res, next) {
   next();
 }
 
+function validateSalaryBody(req, _res, next) {
+  const { error, data } = validateSalaryPayload(req.body);
+  if (error) throw new AppError(error, 400);
+  req.validatedSalary = data;
+  next();
+}
+
 function validateAssignEmployeesBody(req, _res, next) {
   req.body.employeeIds = parseUniquePositiveIds(
     req.body?.employeeIds,
@@ -130,6 +140,98 @@ function validateBulkDeleteBody(req, _res, next) {
   next();
 }
 
+const profileUpdateSchema = z.object({
+  name: z
+    .string({ error: "Full name is required" })
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(120, "Full name cannot exceed 120 characters"),
+  department: z
+    .string()
+    .trim()
+    .max(120, "Department cannot exceed 120 characters")
+    .optional(),
+  mobile: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^[0-9+\-\s()]{7,20}$/.test(v),
+      "Enter a valid mobile number"
+    )
+    .optional(),
+  city: z
+    .string()
+    .trim()
+    .max(100, "City cannot exceed 100 characters")
+    .optional(),
+  state: z
+    .string()
+    .trim()
+    .max(100, "State cannot exceed 100 characters")
+    .optional(),
+  pin: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^\d{4,10}$/.test(v),
+      "PIN code must be 4 to 10 digits"
+    )
+    .optional(),
+  localAddress: z
+    .string()
+    .trim()
+    .max(250, "Local address cannot exceed 250 characters")
+    .optional()
+});
+
+const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string({ error: "Current password is required" })
+      .min(1, "Current password is required"),
+    newPassword: z
+      .string({ error: "New password is required" })
+      .min(8, "New password must be at least 8 characters")
+      .max(128, "New password cannot exceed 128 characters"),
+    confirmPassword: z.string().optional()
+  })
+  .refine(
+    (data) =>
+      data.confirmPassword === undefined ||
+      data.newPassword === data.confirmPassword,
+    {
+      message: "Confirm password must match new password",
+      path: ["confirmPassword"]
+    }
+  );
+
+function validateProfileUpdatePayload(req, _res, next) {
+  const result = profileUpdateSchema.safeParse(req.body || {});
+  if (!result.success) {
+    throw new AppError(
+      result.error.issues[0]?.message || "Invalid profile details",
+      400
+    );
+  }
+  req.validatedProfile = result.data;
+  next();
+}
+
+function validateChangePasswordPayload(req, _res, next) {
+  const result = changePasswordSchema.safeParse(req.body || {});
+  if (!result.success) {
+    throw new AppError(
+      result.error.issues[0]?.message || "Invalid password details",
+      400
+    );
+  }
+  req.validatedPasswordChange = {
+    currentPassword: result.data.currentPassword,
+    newPassword: result.data.newPassword
+  };
+  next();
+}
+
 function validateRosterBody(req, _res, next) {
   req.validatedRoster = validateAndExpandRosterPayload(req.body);
   next();
@@ -141,8 +243,11 @@ module.exports = {
   validateContractorBody,
   validateDepartmentBody,
   validateDesignationBody,
+  validateSalaryBody,
   validateAssignEmployeesBody,
   validateEmployeeBody,
   validateBulkDeleteBody,
-  validateRosterBody
+  validateRosterBody,
+  validateProfileUpdatePayload,
+  validateChangePasswordPayload
 };
