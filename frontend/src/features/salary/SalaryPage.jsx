@@ -4,7 +4,9 @@ import {
   Calculator,
   Calendar,
   Clock,
+  FileSpreadsheet,
   Filter,
+  Loader2,
   Pencil,
   Plus,
   Search,
@@ -27,6 +29,7 @@ import { SalaryCalculationTab } from './SalaryCalculationTab';
 import { SalaryFormModal } from './SalaryFormModal';
 import { SalaryTransferTab } from './SalaryTransferTab';
 import {
+  downloadFullSalaryExcelReportFile,
   useCreateSalaryMutation,
   useDeleteSalaryMutation,
   useGetSalariesQuery,
@@ -75,6 +78,7 @@ export function SalaryPage() {
   const [editingSalary, setEditingSalary] = useState(null);
   const [modalInitialData, setModalInitialData] = useState(EMPTY_SALARY_FORM);
   const [modalError, setModalError] = useState('');
+  const [isDownloadingFullExcel, setIsDownloadingFullExcel] = useState(false);
 
   const salaryMonthFilter =
     selectedYear && selectedMonth && selectedMonth !== 'ALL'
@@ -189,6 +193,23 @@ export function SalaryPage() {
     });
     setModalError('');
     setModalOpen(true);
+  };
+
+  const handleDownloadFullExcel = async () => {
+    setIsDownloadingFullExcel(true);
+    try {
+      await downloadFullSalaryExcelReportFile({
+        month: salaryMonthFilter || '',
+        year: salaryMonthFilter ? '' : selectedYear,
+        department: departmentFilter,
+        search: debouncedSearch,
+      });
+      toast.success('Downloaded full employees Excel report.');
+    } catch (error) {
+      toast.error(error?.message || 'Unable to download full Excel report.');
+    } finally {
+      setIsDownloadingFullExcel(false);
+    }
   };
 
   const handleSaveSalary = async (payload) => {
@@ -429,10 +450,27 @@ export function SalaryPage() {
             </button>
           </div>
 
-          <Button type="button" size="sm" onClick={openAdd}>
-            <Plus className="h-4 w-4" />
-            Add Salary
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDownloadingFullExcel}
+              onClick={handleDownloadFullExcel}
+            >
+              {isDownloadingFullExcel ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" />
+              )}
+              {isDownloadingFullExcel ? 'Preparing Excel...' : 'Download Full Excel'}
+            </Button>
+
+            <Button type="button" size="sm" onClick={openAdd}>
+              <Plus className="h-4 w-4" />
+              Add Salary
+            </Button>
+          </div>
         </div>
       </div>
 

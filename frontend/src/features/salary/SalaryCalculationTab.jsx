@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Clock, Download, FileText, IndianRupee, Loader2, Search, Users } from 'lucide-react';
+import {
+  Clock,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  IndianRupee,
+  Loader2,
+  Search,
+  Users,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -10,6 +19,7 @@ import { DataTable, DataTablePagination } from '@/components/ui/table';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { SalarySlipPreviewModal } from './SalarySlipPreviewModal';
 import {
+  downloadMonthlySalaryExcelReportFile,
   downloadMonthlySalarySlipsPdfFile,
   downloadSalarySlipPdfFile,
   useCalculateSalariesQuery,
@@ -42,6 +52,7 @@ export function SalaryCalculationTab({ departmentFilterOptions }) {
   const [slipTarget, setSlipTarget] = useState(null);
   const [downloadingKey, setDownloadingKey] = useState('');
   const [isDownloadingMonthPdf, setIsDownloadingMonthPdf] = useState(false);
+  const [isDownloadingMonthExcel, setIsDownloadingMonthExcel] = useState(false);
 
   const { data, isFetching, error, refetch } = useCalculateSalariesQuery({
     mode: calcMode,
@@ -102,6 +113,23 @@ export function SalaryCalculationTab({ departmentFilterOptions }) {
       toast.error(err?.message || 'Unable to download monthly salary slips PDF.');
     } finally {
       setIsDownloadingMonthPdf(false);
+    }
+  };
+
+  const handleDownloadMonthExcel = async () => {
+    if (!month) return;
+    setIsDownloadingMonthExcel(true);
+    try {
+      await downloadMonthlySalaryExcelReportFile({
+        month,
+        department: departmentFilter,
+        search: debouncedSearch,
+      });
+      toast.success(`Downloaded monthly Excel report for ${month}.`);
+    } catch (err) {
+      toast.error(err?.message || 'Unable to download monthly Excel report.');
+    } finally {
+      setIsDownloadingMonthExcel(false);
     }
   };
 
@@ -371,22 +399,40 @@ export function SalaryCalculationTab({ departmentFilterOptions }) {
           </div>
 
           {calcMode === 'monthly' && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isDownloadingMonthPdf || entries.length === 0}
-              onClick={handleDownloadMonthSlips}
-            >
-              {isDownloadingMonthPdf ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {isDownloadingMonthPdf
-                ? 'Preparing PDF...'
-                : 'Download Month Slips PDF'}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isDownloadingMonthExcel || !month}
+                onClick={handleDownloadMonthExcel}
+              >
+                {isDownloadingMonthExcel ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4" />
+                )}
+                {isDownloadingMonthExcel
+                  ? 'Preparing Excel...'
+                  : 'Download Monthly Excel'}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isDownloadingMonthPdf || entries.length === 0}
+                onClick={handleDownloadMonthSlips}
+              >
+                {isDownloadingMonthPdf ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                {isDownloadingMonthPdf
+                  ? 'Preparing PDF...'
+                  : 'Download Month Slips PDF'}
+              </Button>
+            </div>
           )}
         </div>
 

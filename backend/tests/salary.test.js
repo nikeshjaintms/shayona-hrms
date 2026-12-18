@@ -1,3 +1,4 @@
+const ExcelJS = require("exceljs");
 const {
   app,
   buildValidEmployee,
@@ -47,6 +48,16 @@ describe("Salary Module (/api/salary)", () => {
       (
         await employeeAgent.get(
           "/api/salary/slip/pdf?employeeId=1&month=2026-12"
+        )
+      ).status
+    ).toBe(403);
+    expect(
+      (await employeeAgent.get("/api/salary/report/excel?month=2026-12")).status
+    ).toBe(403);
+    expect(
+      (
+        await employeeAgent.get(
+          "/api/salary/report/monthly-excel?month=2026-12"
         )
       ).status
     ).toBe(403);
@@ -583,5 +594,87 @@ describe("Salary Module (/api/salary)", () => {
       `/api/salary/slip?employeeId=${empId}&month=2025-01`
     );
     expect(missingSlip.status).toBe(404);
+
+    // Add bonus and increment so Full Excel Report includes bonus and increment history
+    const bonusRes = await agent.post("/api/salary/bonuses").send({
+      employeeId: empId,
+      bonusYear: 2026,
+      bonusDate: "2026-12-10",
+      bonusAmount: 5000,
+      remarks: "Annual Bonus"
+    });
+    expect(bonusRes.status).toBe(201);
+
+    const incRes = await agent.post("/api/salary/increments").send({
+      employeeId: empId,
+      effectiveMonth: "2026-12",
+      incrementDate: "2026-12-01",
+      incrementAmount: 25,
+      remarks: "Merit"
+    });
+    expect(incRes.status).toBe(201);
+
+    const excelRes = await agent
+      .get("/api/salary/report/excel?fromMonth=2026-12&toMonth=2026-12")
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(excelRes.status).toBe(200);
+    expect(excelRes.headers["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    expect(excelRes.headers["content-disposition"]).toContain(
+      "All-Employees-Full-Report-2026-12.xlsx"
+    );
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(excelRes.body);
+    expect(workbook.worksheets.map((ws) => ws.name)).toEqual([
+      "All Employees Full Report"
+    ]);
+    const summarySheet = workbook.getWorksheet("All Employees Full Report");
+    expect(summarySheet.getRow(2).getCell(2).value).toBe("E099");
+    const fullHeaderValues = [];
+    summarySheet.getRow(1).eachCell((cell, colNumber) => {
+      fullHeaderValues[colNumber] = cell.value;
+    });
+    const bonusHistoryCol = fullHeaderValues.indexOf("Bonus History");
+    const incrementHistoryCol = fullHeaderValues.indexOf("Increment History");
+    expect(bonusHistoryCol).toBeGreaterThan(0);
+    expect(incrementHistoryCol).toBeGreaterThan(0);
+    expect(
+      String(summarySheet.getRow(2).getCell(bonusHistoryCol).value)
+    ).toContain("5000");
+    expect(
+      String(summarySheet.getRow(2).getCell(incrementHistoryCol).value)
+    ).toContain("2026-12");
+
+    const monthlyExcelRes = await agent
+      .get("/api/salary/report/monthly-excel?fromMonth=2026-12&toMonth=2026-12")
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => cb(null, Buffer.concat(chunks)));
+      });
+    expect(monthlyExcelRes.status).toBe(200);
+    expect(monthlyExcelRes.headers["content-type"]).toContain(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+    expect(monthlyExcelRes.headers["content-disposition"]).toContain(
+      "Monthly-Salary-Report-2026-12.xlsx"
+    );
+
+    const monthlyWorkbook = new ExcelJS.Workbook();
+    await monthlyWorkbook.xlsx.load(monthlyExcelRes.body);
+    expect(monthlyWorkbook.worksheets.map((ws) => ws.name)).toEqual([
+      "Monthly Wise Salary"
+    ]);
+    const monthlySheet = monthlyWorkbook.getWorksheet("Monthly Wise Salary");
+    expect(monthlySheet.getRow(2).getCell(2).value).toBe("2026-12");
+    expect(monthlySheet.getRow(2).getCell(3).value).toBe("E099");
   });
 });

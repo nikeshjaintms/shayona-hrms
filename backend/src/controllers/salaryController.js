@@ -1,10 +1,16 @@
 const salaryService = require("../services/salaryService");
 const salarySlipService = require("../services/salarySlipService");
+const salaryReportService = require("../services/salaryReportService");
 const bonusIncrementService = require("../services/bonusIncrementService");
 const {
   generateSalarySlipPdf,
   generateMonthlySalarySlipsPdf
 } = require("../utils/salarySlipPdf");
+const {
+  generateFullSalaryExcelReport,
+  generateMonthlySalaryExcelReport
+} = require("../utils/salaryFullReportExcel");
+const { AppError } = require("../utils/AppError");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { sendSuccess } = require("../utils/response");
@@ -218,6 +224,48 @@ const downloadMonthlySalarySlipsPdf = asyncHandler(async (req, res) => {
     .send(pdfBuffer);
 });
 
+const sendSalaryExcelReport = async (
+  req,
+  res,
+  { generate, filenamePrefix, requireMonthlyRows = false }
+) => {
+  const reportData = await salaryReportService.getFullSalaryExcelReportData({
+    month: req.query.month || "",
+    fromMonth: req.query.fromMonth || "",
+    toMonth: req.query.toMonth || "",
+    year: req.query.year || "",
+    department: req.query.department || "",
+    search: req.query.search || ""
+  });
+  if (requireMonthlyRows && reportData.monthlyRows.length === 0) {
+    throw new AppError(
+      `No monthly salary records found for ${reportData.rangeLabel}`,
+      404
+    );
+  }
+  const workbookBuffer = await generate(reportData);
+  return res
+    .status(200)
+    .type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    .attachment(`${filenamePrefix}-${reportData.rangeLabel}.xlsx`)
+    .send(workbookBuffer);
+};
+
+const downloadFullSalaryExcelReport = asyncHandler(async (req, res) =>
+  sendSalaryExcelReport(req, res, {
+    generate: generateFullSalaryExcelReport,
+    filenamePrefix: "All-Employees-Full-Report"
+  })
+);
+
+const downloadMonthlySalaryExcelReport = asyncHandler(async (req, res) =>
+  sendSalaryExcelReport(req, res, {
+    generate: generateMonthlySalaryExcelReport,
+    filenamePrefix: "Monthly-Salary-Report",
+    requireMonthlyRows: true
+  })
+);
+
 module.exports = {
   list,
   calculate,
@@ -235,6 +283,8 @@ module.exports = {
   getSalarySlip,
   downloadSalarySlipPdf,
   downloadMonthlySalarySlipsPdf,
+  downloadFullSalaryExcelReport,
+  downloadMonthlySalaryExcelReport,
   getById,
   create,
   update,

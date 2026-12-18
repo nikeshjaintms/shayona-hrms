@@ -41,6 +41,11 @@ router.delete(
 router.get("/slip", salaryController.getSalarySlip);
 router.get("/slip/pdf", salaryController.downloadSalarySlipPdf);
 router.get("/slip/monthly-pdf", salaryController.downloadMonthlySalarySlipsPdf);
+router.get("/report/excel", salaryController.downloadFullSalaryExcelReport);
+router.get(
+  "/report/monthly-excel",
+  salaryController.downloadMonthlySalaryExcelReport
+);
 router.get("/:id", validatePositiveIntParam("id"), salaryController.getById);
 router.post("/", requireAdminOrHr, validateSalaryBody, salaryController.create);
 router.put(

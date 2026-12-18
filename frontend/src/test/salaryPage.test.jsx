@@ -66,6 +66,19 @@ describe('SalaryPage per-day, monthly, and per-hour charges', () => {
         );
       }
 
+      if (
+        url.includes('/api/salary/report/excel') ||
+        url.includes('/api/salary/report/monthly-excel')
+      ) {
+        return new Response('xlsx-report', {
+          status: 200,
+          headers: {
+            'Content-Type':
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          },
+        });
+      }
+
       if (url.includes('/api/salary/slip/monthly-pdf')) {
         return new Response(new Blob(['%PDF-1.4 monthly mock'], { type: 'application/pdf' }), {
           status: 200,
@@ -451,6 +464,26 @@ describe('SalaryPage per-day, monthly, and per-hour charges', () => {
       await waitFor(() => {
         expect(
           requestedUrls.some((u) => u.includes('/api/salary/slip/monthly-pdf?'))
+        ).toBe(true);
+      });
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /download full excel/i })
+      );
+      await waitFor(() => {
+        expect(
+          requestedUrls.some((u) => u.includes('/api/salary/report/excel?'))
+        ).toBe(true);
+      });
+
+      fireEvent.click(
+        screen.getByRole('button', { name: /download monthly excel/i })
+      );
+      await waitFor(() => {
+        expect(
+          requestedUrls.some((u) =>
+            u.includes('/api/salary/report/monthly-excel?')
+          )
         ).toBe(true);
       });
     } finally {

@@ -2,10 +2,14 @@ import { baseApi } from '@/services/baseApi';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 
-async function fetchAndTriggerPdfDownload(url, filename) {
+async function fetchAndTriggerBlobDownload(
+  url,
+  filename,
+  fallbackError = 'Unable to download file.'
+) {
   const response = await fetch(url, { credentials: 'include' });
   if (!response.ok) {
-    let message = 'Unable to download salary slip PDF.';
+    let message = fallbackError;
     try {
       const errJson = await response.json();
       if (errJson?.message) message = errJson.message;
@@ -35,9 +39,10 @@ export async function downloadSalarySlipPdfFile({
     month: String(month),
   });
   const safeCode = String(employeeCode || employeeId).replace(/[^A-Za-z0-9_-]/g, '');
-  return fetchAndTriggerPdfDownload(
+  return fetchAndTriggerBlobDownload(
     `${API_BASE_URL}/api/salary/slip/pdf?${params.toString()}`,
-    `Salary-Slip-${safeCode}-${month}.pdf`
+    `Salary-Slip-${safeCode}-${month}.pdf`,
+    'Unable to download salary slip PDF.'
   );
 }
 
@@ -62,9 +67,56 @@ export async function downloadMonthlySalarySlipsPdfFile({
       ? `${fromMonth}_to_${toMonth}`
       : fromMonth || toMonth || month || 'monthly';
 
-  return fetchAndTriggerPdfDownload(
+  return fetchAndTriggerBlobDownload(
     `${API_BASE_URL}/api/salary/slip/monthly-pdf?${params.toString()}`,
-    `Salary-Slips-${label}.pdf`
+    `Salary-Slips-${label}.pdf`,
+    'Unable to download monthly salary slips PDF.'
+  );
+}
+
+function buildSalaryExcelReportParams({
+  month = '',
+  fromMonth = '',
+  toMonth = '',
+  year = '',
+  department = '',
+  search = '',
+} = {}) {
+  const params = new URLSearchParams();
+  if (fromMonth) params.set('fromMonth', fromMonth);
+  if (toMonth) params.set('toMonth', toMonth);
+  if (!fromMonth && !toMonth && month && month !== 'ALL') {
+    params.set('month', month);
+  }
+  if (!fromMonth && !toMonth && (!month || month === 'ALL') && year) {
+    params.set('year', String(year));
+  }
+  if (department && department !== 'ALL') params.set('department', department);
+  if (search) params.set('search', search);
+
+  const label =
+    fromMonth && toMonth && fromMonth !== toMonth
+      ? `${fromMonth}_to_${toMonth}`
+      : fromMonth || toMonth || (month && month !== 'ALL' ? month : '') || year || 'all';
+
+  return { params, label };
+}
+
+export async function downloadFullSalaryExcelReportFile(options = {}) {
+  const { params, label } = buildSalaryExcelReportParams(options);
+  return fetchAndTriggerBlobDownload(
+    `${API_BASE_URL}/api/salary/report/excel?${params.toString()}`,
+    `All-Employees-Full-Report-${label}.xlsx`,
+    'Unable to download Excel salary report.'
+  );
+}
+
+export async function downloadMonthlySalaryExcelReportFile(options = {}) {
+  const { params, label } = buildSalaryExcelReportParams(options);
+  return fetchAndTriggerBlobDownload(
+    `${API_BASE_URL}/api/salary/report/monthly-excel?${params.toString()}`,
+    `Monthly-Salary-Report-${label}.xlsx`,
+    'Unable to download monthly Excel report.'
   );
 }
 

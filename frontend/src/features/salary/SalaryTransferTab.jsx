@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  FileSpreadsheet,
   FileText,
   IndianRupee,
   Loader2,
@@ -21,6 +22,7 @@ import { DataTable, DataTablePagination } from '@/components/ui/table';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { SalarySlipPreviewModal } from './SalarySlipPreviewModal';
 import {
+  downloadMonthlySalaryExcelReportFile,
   downloadMonthlySalarySlipsPdfFile,
   downloadSalarySlipPdfFile,
   useDeleteSalaryTransferMutation,
@@ -53,6 +55,7 @@ export function SalaryTransferTab({ departmentFilterOptions }) {
   const [slipTarget, setSlipTarget] = useState(null);
   const [downloadingKey, setDownloadingKey] = useState('');
   const [isDownloadingBatch, setIsDownloadingBatch] = useState(false);
+  const [isDownloadingExcel, setIsDownloadingExcel] = useState(false);
 
   const { data, isFetching, error, refetch } = useGetSalaryTransfersQuery({
     fromMonth,
@@ -148,6 +151,24 @@ export function SalaryTransferTab({ departmentFilterOptions }) {
       toast.error(err?.message || 'Unable to download monthly salary slips PDF.');
     } finally {
       setIsDownloadingBatch(false);
+    }
+  };
+
+  const handleDownloadExcelReport = async () => {
+    if (!fromMonth || !toMonth) return;
+    setIsDownloadingExcel(true);
+    try {
+      await downloadMonthlySalaryExcelReportFile({
+        fromMonth,
+        toMonth,
+        department: departmentFilter,
+        search: debouncedSearch,
+      });
+      toast.success('Downloaded monthly Excel report.');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to download monthly Excel report.');
+    } finally {
+      setIsDownloadingExcel(false);
     }
   };
 
@@ -408,6 +429,21 @@ export function SalaryTransferTab({ departmentFilterOptions }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDownloadingExcel || !fromMonth || !toMonth}
+              onClick={handleDownloadExcelReport}
+            >
+              {isDownloadingExcel ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-4 w-4" />
+              )}
+              {isDownloadingExcel ? 'Preparing Excel...' : 'Download Monthly Excel'}
+            </Button>
+
             <Button
               type="button"
               variant="outline"
