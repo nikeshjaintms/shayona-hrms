@@ -23,6 +23,10 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
     throw new AppError("Account not found or inactive", 401);
   }
 
+  if (Number(decoded.tv || 0) !== Number(user.tokenVersion || 0)) {
+    throw new AppError("Session expired. Please sign in again.", 401);
+  }
+
   req.user = authService.toPublicUser(user);
   req.authToken = token;
   next();

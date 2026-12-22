@@ -127,6 +127,7 @@ export function ProfilePage() {
 
   const [draft, setDraft] = useState(null);
   const [profileFormError, setProfileFormError] = useState('');
+  const [profileFieldErrors, setProfileFieldErrors] = useState({});
 
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: '',
@@ -134,6 +135,7 @@ export function ProfilePage() {
     confirmPassword: '',
   });
   const [passwordError, setPasswordError] = useState('');
+  const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
   const [showPasswords, setShowPasswords] = useState({
     current: false,
     next: false,
@@ -181,6 +183,12 @@ export function ProfilePage() {
 
   const handleFieldChange = (field, value) => {
     setProfileFormError('');
+    setProfileFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
     setDraft((prev) => ({
       ...(prev ?? serverFormValues),
       [field]: value,
@@ -191,27 +199,32 @@ export function ProfilePage() {
     e.preventDefault();
     setProfileFormError('');
 
+    const nextErrors = {};
     const cleanName = String(formValues.name || '').trim();
-    if (cleanName.length < 2) {
-      setProfileFormError('Full name must be at least 2 characters.');
-      return;
+    if (!cleanName) {
+      nextErrors.name = 'Full name is required.';
+    } else if (cleanName.length < 2) {
+      nextErrors.name = 'Full name must be at least 2 characters.';
+    }
+
+    const cleanDepartment = String(formValues.department || '').trim();
+    if (!cleanDepartment) {
+      nextErrors.department = 'Department is required.';
     }
 
     const payload = {
       name: cleanName,
-      department: String(formValues.department || '').trim(),
+      department: cleanDepartment,
     };
 
     if (employee) {
       const cleanMobile = String(formValues.mobile || '').trim();
       if (cleanMobile && !/^[0-9+\-\s()]{7,20}$/.test(cleanMobile)) {
-        setProfileFormError('Enter a valid mobile number.');
-        return;
+        nextErrors.mobile = 'Enter a valid mobile number.';
       }
       const cleanPin = String(formValues.pin || '').trim();
       if (cleanPin && !/^\d{4,10}$/.test(cleanPin)) {
-        setProfileFormError('PIN code must be 4 to 10 digits.');
-        return;
+        nextErrors.pin = 'PIN code must be 4 to 10 digits.';
       }
       payload.mobile = cleanMobile;
       payload.city = String(formValues.city || '').trim();
@@ -219,6 +232,13 @@ export function ProfilePage() {
       payload.pin = cleanPin;
       payload.localAddress = String(formValues.localAddress || '').trim();
     }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setProfileFieldErrors(nextErrors);
+      return;
+    }
+
+    setProfileFieldErrors({});
 
     try {
       await updateProfile(payload).unwrap();
@@ -235,22 +255,36 @@ export function ProfilePage() {
     e.preventDefault();
     setPasswordError('');
 
+    const nextErrors = {};
     if (!passwordForm.currentPassword) {
-      setPasswordError('Enter your current password.');
+      nextErrors.currentPassword = 'Current password is required.';
+    }
+    if (!passwordForm.newPassword) {
+      nextErrors.newPassword = 'New password is required.';
+    } else if (passwordForm.newPassword.length < 8) {
+      nextErrors.newPassword = 'New password must be at least 8 characters long.';
+    } else if (
+      passwordForm.currentPassword &&
+      passwordForm.newPassword === passwordForm.currentPassword
+    ) {
+      nextErrors.newPassword =
+        'New password must be different from your current password.';
+    }
+    if (!passwordForm.confirmPassword) {
+      nextErrors.confirmPassword = 'Please confirm your new password.';
+    } else if (
+      passwordForm.newPassword &&
+      passwordForm.newPassword !== passwordForm.confirmPassword
+    ) {
+      nextErrors.confirmPassword = 'New password and confirmation do not match.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setPasswordFieldErrors(nextErrors);
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      setPasswordError('New password must be at least 8 characters long.');
-      return;
-    }
-    if (passwordForm.newPassword === passwordForm.currentPassword) {
-      setPasswordError('New password must be different from your current password.');
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setPasswordError('New password and confirmation do not match.');
-      return;
-    }
+
+    setPasswordFieldErrors({});
 
     try {
       await changePassword(passwordForm).unwrap();
@@ -298,9 +332,12 @@ export function ProfilePage() {
       </div>
 
       {profileError && (
-        <AlertBanner variant="error">
-          {profileError?.data?.message || 'Unable to load profile details.'}
-        </AlertBanner>
+        <AlertBanner
+          type="error"
+          message={
+            profileError?.data?.message || 'Unable to load profile details.'
+          }
+        />
       )}
 
       {/* Profile Header Summary */}
@@ -387,6 +424,7 @@ export function ProfilePage() {
           <div className="flex flex-col gap-6 lg:col-span-7">
             <form
               onSubmit={handleSaveProfile}
+              noValidate
               className="rounded-2xl border border-border bg-card p-6 shadow-xs"
             >
               <div className="flex items-center justify-between gap-3">
@@ -414,7 +452,11 @@ export function ProfilePage() {
 
               {profileFormError && (
                 <div className="mb-4">
-                  <AlertBanner variant="error">{profileFormError}</AlertBanner>
+                  <AlertBanner
+                    type="error"
+                    message={profileFormError}
+                    onDismiss={() => setProfileFormError('')}
+                  />
                 </div>
               )}
 
@@ -429,10 +471,20 @@ export function ProfilePage() {
                   <Input
                     id="profile-name"
                     value={formValues.name}
+                    aria-invalid={Boolean(profileFieldErrors.name)}
                     onChange={(e) => handleFieldChange('name', e.target.value)}
                     placeholder="Enter full name"
-                    required
+                    className={
+                      profileFieldErrors.name
+                        ? 'border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                        : undefined
+                    }
                   />
+                  {profileFieldErrors.name && (
+                    <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                      {profileFieldErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -440,12 +492,13 @@ export function ProfilePage() {
                     htmlFor="profile-department"
                     className="mb-1.5 block text-xs font-semibold text-foreground"
                   >
-                    Department
+                    Department <span className="text-rose-500">*</span>
                   </label>
                   <SearchableDropdown
                     id="profile-department"
                     ariaLabel="Department"
                     value={formValues.department}
+                    hasError={Boolean(profileFieldErrors.department)}
                     onChange={(val) => handleFieldChange('department', val)}
                     options={departmentOptions}
                     placeholder={
@@ -457,6 +510,11 @@ export function ProfilePage() {
                     emptyText="No active departments in Department Master."
                     clearable
                   />
+                  {profileFieldErrors.department && (
+                    <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                      {profileFieldErrors.department}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -501,11 +559,25 @@ export function ProfilePage() {
                       <Input
                         id="profile-mobile"
                         value={formValues.mobile}
+                        aria-invalid={Boolean(profileFieldErrors.mobile)}
                         onChange={(e) =>
                           handleFieldChange('mobile', e.target.value)
                         }
                         placeholder="e.g. 9876543210"
+                        className={
+                          profileFieldErrors.mobile
+                            ? 'border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                            : undefined
+                        }
                       />
+                      {profileFieldErrors.mobile && (
+                        <p
+                          role="alert"
+                          className="mt-1 text-xs text-brand-magenta"
+                        >
+                          {profileFieldErrors.mobile}
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -552,9 +624,23 @@ export function ProfilePage() {
                       <Input
                         id="profile-pin"
                         value={formValues.pin}
+                        aria-invalid={Boolean(profileFieldErrors.pin)}
                         onChange={(e) => handleFieldChange('pin', e.target.value)}
                         placeholder="e.g. 395006"
+                        className={
+                          profileFieldErrors.pin
+                            ? 'border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                            : undefined
+                        }
                       />
+                      {profileFieldErrors.pin && (
+                        <p
+                          role="alert"
+                          className="mt-1 text-xs text-brand-magenta"
+                        >
+                          {profileFieldErrors.pin}
+                        </p>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
@@ -585,6 +671,7 @@ export function ProfilePage() {
                     onClick={() => {
                       setDraft(null);
                       setProfileFormError('');
+                      setProfileFieldErrors({});
                     }}
                   >
                     Discard Changes
@@ -704,6 +791,7 @@ export function ProfilePage() {
           <div className="lg:col-span-5">
             <form
               onSubmit={handleChangePassword}
+              noValidate
               className="rounded-2xl border border-border bg-card p-6 shadow-xs"
             >
               <div className="flex items-center gap-2.5">
@@ -724,7 +812,11 @@ export function ProfilePage() {
 
               {passwordError && (
                 <div className="mb-4">
-                  <AlertBanner variant="error">{passwordError}</AlertBanner>
+                  <AlertBanner
+                    type="error"
+                    message={passwordError}
+                    onDismiss={() => setPasswordError('')}
+                  />
                 </div>
               )}
 
@@ -741,15 +833,24 @@ export function ProfilePage() {
                       id="profile-current-password"
                       type={showPasswords.current ? 'text' : 'password'}
                       value={passwordForm.currentPassword}
+                      aria-invalid={Boolean(passwordFieldErrors.currentPassword)}
                       onChange={(e) => {
                         setPasswordError('');
+                        setPasswordFieldErrors((prev) => ({
+                          ...prev,
+                          currentPassword: '',
+                        }));
                         setPasswordForm((prev) => ({
                           ...prev,
                           currentPassword: e.target.value,
                         }));
                       }}
                       placeholder="Enter current password"
-                      className="pr-10"
+                      className={
+                        passwordFieldErrors.currentPassword
+                          ? 'pr-10 border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                          : 'pr-10'
+                      }
                     />
                     <button
                       type="button"
@@ -773,6 +874,11 @@ export function ProfilePage() {
                       )}
                     </button>
                   </div>
+                  {passwordFieldErrors.currentPassword && (
+                    <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                      {passwordFieldErrors.currentPassword}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -787,15 +893,24 @@ export function ProfilePage() {
                       id="profile-new-password"
                       type={showPasswords.next ? 'text' : 'password'}
                       value={passwordForm.newPassword}
+                      aria-invalid={Boolean(passwordFieldErrors.newPassword)}
                       onChange={(e) => {
                         setPasswordError('');
+                        setPasswordFieldErrors((prev) => ({
+                          ...prev,
+                          newPassword: '',
+                        }));
                         setPasswordForm((prev) => ({
                           ...prev,
                           newPassword: e.target.value,
                         }));
                       }}
                       placeholder="Minimum 8 characters"
-                      className="pr-10"
+                      className={
+                        passwordFieldErrors.newPassword
+                          ? 'pr-10 border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                          : 'pr-10'
+                      }
                     />
                     <button
                       type="button"
@@ -819,6 +934,11 @@ export function ProfilePage() {
                       )}
                     </button>
                   </div>
+                  {passwordFieldErrors.newPassword && (
+                    <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                      {passwordFieldErrors.newPassword}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -833,15 +953,24 @@ export function ProfilePage() {
                       id="profile-confirm-password"
                       type={showPasswords.confirm ? 'text' : 'password'}
                       value={passwordForm.confirmPassword}
+                      aria-invalid={Boolean(passwordFieldErrors.confirmPassword)}
                       onChange={(e) => {
                         setPasswordError('');
+                        setPasswordFieldErrors((prev) => ({
+                          ...prev,
+                          confirmPassword: '',
+                        }));
                         setPasswordForm((prev) => ({
                           ...prev,
                           confirmPassword: e.target.value,
                         }));
                       }}
                       placeholder="Re-enter new password"
-                      className="pr-10"
+                      className={
+                        passwordFieldErrors.confirmPassword
+                          ? 'pr-10 border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20'
+                          : 'pr-10'
+                      }
                     />
                     <button
                       type="button"
@@ -865,6 +994,11 @@ export function ProfilePage() {
                       )}
                     </button>
                   </div>
+                  {passwordFieldErrors.confirmPassword && (
+                    <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                      {passwordFieldErrors.confirmPassword}
+                    </p>
+                  )}
                 </div>
               </div>
 

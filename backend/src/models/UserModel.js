@@ -10,6 +10,7 @@ module.exports = new BaseModel({
     "department",
     "employee_id",
     "is_active",
+    "token_version",
     "last_login_at"
   ],
   booleanFields: ["is_active"]

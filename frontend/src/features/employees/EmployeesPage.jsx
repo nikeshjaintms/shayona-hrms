@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EMPLOYEE_STATUS, FORM_MODES } from '@/constants/appConstants';
 import { useGetContractorsQuery } from '@/features/contractors/contractorApi';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { confirmDiscardChanges } from '@/utils/confirmUnsavedChanges';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { EmployeeBulkDeleteModal } from './EmployeeBulkDeleteModal';
@@ -220,8 +221,8 @@ export function EmployeesPage({
     setView('master');
   };
 
-  const handleSelectEmployeeInMaster = (id) => {
-    if (!confirmDiscardChanges(isFormDirty)) return;
+  const handleSelectEmployeeInMaster = async (id) => {
+    if (!(await confirmDiscardChanges(isFormDirty))) return;
     const match = employees.find((e) => e.id === id);
     if (match) {
       setSelectedId(match.id);
@@ -257,8 +258,8 @@ export function EmployeesPage({
     }
   };
 
-  const handleCancel = () => {
-    if (!confirmDiscardChanges(isFormDirty)) return;
+  const handleCancel = async () => {
+    if (!(await confirmDiscardChanges(isFormDirty))) return;
     onClearInitialContractor?.();
     clearPendingPhoto();
     setHasFormFieldChanges(false);
@@ -272,8 +273,8 @@ export function EmployeesPage({
     setFormMode('view');
   };
 
-  const handleCloseMaster = () => {
-    if (!confirmDiscardChanges(isFormDirty)) return;
+  const handleCloseMaster = async () => {
+    if (!(await confirmDiscardChanges(isFormDirty))) return;
     onClearInitialContractor?.();
     clearPendingPhoto();
     setHasFormFieldChanges(false);
@@ -285,9 +286,12 @@ export function EmployeesPage({
     const emp = employees.find((e) => e.id === targetId);
     if (!emp) return;
 
-    const confirmed = window.confirm(
-      `Delete employee "${emp.employeeCode} - ${emp.name}"?`
-    );
+    const confirmed = await confirmDialog({
+      title: 'Delete Employee',
+      message: `Delete employee "${emp.employeeCode} - ${emp.name}"?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
     if (!confirmed) return;
 
     try {

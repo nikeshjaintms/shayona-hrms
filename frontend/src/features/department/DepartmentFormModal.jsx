@@ -70,9 +70,9 @@ export function DepartmentFormModal({
     onClearServerError?.();
   };
 
-  const handleRequestClose = () => {
+  const handleRequestClose = async () => {
     if (isSaving) return;
-    if (!confirmDiscardChanges(isDirty)) return;
+    if (!(await confirmDiscardChanges(isDirty))) return;
     onClose();
   };
 

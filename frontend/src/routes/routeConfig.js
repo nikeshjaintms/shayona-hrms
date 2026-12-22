@@ -1,6 +1,8 @@
 import {
   BriefcaseBusiness,
+  Building2,
   CalendarCheck2,
+  FolderLock,
   HardHat,
   LayoutGrid,
   UserCircle,
@@ -15,13 +17,28 @@ const VALID_ROUTES = new Set(Object.values(ROUTES));
 
 export const SIDEBAR_GROUPS = [
   {
-    label: 'Core HRMS',
+    label: 'Dashboard',
+    items: [{ id: ROUTES.OVERVIEW, label: 'Overview', icon: LayoutGrid }],
+  },
+  {
+    label: 'Masters',
     items: [
-      { id: ROUTES.OVERVIEW, label: 'Overview', icon: LayoutGrid },
-      { id: ROUTES.DEPARTMENTS, label: 'Department Master', icon: HardHat },
-      { id: ROUTES.DESIGNATIONS, label: 'Designation Master', icon: BriefcaseBusiness },
+      { id: ROUTES.DEPARTMENTS, label: 'Department Master', icon: Building2 },
+      {
+        id: ROUTES.DESIGNATIONS,
+        label: 'Designation Master',
+        icon: BriefcaseBusiness,
+      },
       { id: ROUTES.CONTRACTORS, label: 'Contractor Master', icon: HardHat },
-      { id: ROUTES.EMPLOYEES, label: 'Employees', icon: Users },
+    ],
+  },
+  {
+    label: 'Workforce',
+    items: [{ id: ROUTES.EMPLOYEES, label: 'Employees', icon: Users }],
+  },
+  {
+    label: 'Attendance & Payroll',
+    items: [
       {
         id: ROUTES.ATTENDANCE,
         label: 'Attendance',
@@ -35,6 +52,10 @@ export const SIDEBAR_GROUPS = [
         allowedRoles: ['admin', 'hr'],
       },
     ],
+  },
+  {
+    label: 'Documents',
+    items: [{ id: ROUTES.LOCKER, label: 'DigiLocker', icon: FolderLock }],
   },
   {
     label: 'Account',

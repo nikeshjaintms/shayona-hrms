@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Award, History, IndianRupee, Plus, Search, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,11 +147,13 @@ export function BonusTab({ departmentFilterOptions }) {
   };
 
   const handleDelete = async (bonus) => {
-    if (
-      !window.confirm(
-        `Delete ${bonus.bonusYear} bonus for ${bonus.employeeName}?`
-      )
-    ) {
+    const ok = await confirmDialog({
+      title: 'Delete Bonus',
+      message: `Delete ${bonus.bonusYear} bonus for ${bonus.employeeName}?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {

@@ -5,7 +5,7 @@ const EmployeeModel = require("../models/EmployeeModel");
 const UserModel = require("../models/UserModel");
 const { AppError } = require("../utils/AppError");
 
-const BCRYPT_SALT_ROUNDS = 10;
+const BCRYPT_SALT_ROUNDS = 12;
 
 function getSeedUsersFromEnv() {
   const seedConfigs = [
@@ -204,8 +204,15 @@ async function changePassword(userId, { currentPassword, newPassword }) {
   }
 
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
-  await UserModel.update(user.id, { passwordHash });
-  return true;
+  const nextTokenVersion = Number(user.tokenVersion || 0) + 1;
+  const updatedUser = await UserModel.update(user.id, {
+    passwordHash,
+    tokenVersion: nextTokenVersion
+  });
+  return {
+    ...toPublicUser(updatedUser || user),
+    tokenVersion: nextTokenVersion
+  };
 }
 
 async function seedDefaultUsers(customSeeds = null) {

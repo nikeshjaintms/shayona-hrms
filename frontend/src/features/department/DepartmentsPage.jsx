@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 
 import { AssignDepartmentEmployeesModal } from './AssignDepartmentEmployeesModal';
@@ -155,9 +156,12 @@ export function DepartmentsPage() {
   };
 
   const handleDelete = async (department) => {
-    const ok = window.confirm(
-      `Delete department "${department.DepartmentCode} - ${department.DepartmentName}"?`
-    );
+    const ok = await confirmDialog({
+      title: 'Delete Department',
+      message: `Delete department "${department.DepartmentCode} - ${department.DepartmentName}"?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
 
     if (!ok) return;
 
@@ -185,9 +189,12 @@ export function DepartmentsPage() {
 
   const handleRemoveAssignedEmployee = async (emp) => {
     if (!activeDepartment) return;
-    const ok = window.confirm(
-      `Remove "${emp.employeeCode} - ${emp.name}" from ${activeDepartment.DepartmentName}?`
-    );
+    const ok = await confirmDialog({
+      title: 'Remove Employee',
+      message: `Remove "${emp.employeeCode} - ${emp.name}" from ${activeDepartment.DepartmentName}?`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
     if (!ok) return;
 
     try {

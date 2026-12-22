@@ -22,6 +22,7 @@ function signAuthToken(user) {
     sub: String(user.id),
     email: user.email,
     role: user.role,
+    tv: Number(user.tokenVersion || 0),
     jti: crypto.randomUUID()
   };
 

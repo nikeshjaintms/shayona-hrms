@@ -7,6 +7,10 @@ const logger = pino({
   level: env.isTest ? "silent" : env.logLevel,
   redact: {
     paths: [
+      "req.body.currentPassword",
+      "req.body.newPassword",
+      "*.currentPassword",
+      "*.newPassword",
       "req.headers.authorization",
       "req.headers.cookie",
       "res.headers['set-cookie']",

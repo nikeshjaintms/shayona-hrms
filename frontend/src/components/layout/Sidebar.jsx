@@ -48,73 +48,77 @@ function SidebarInner({
         className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4"
         aria-label="Primary Sidebar Navigation"
       >
-        {SIDEBAR_GROUPS.map((group) => (
-          <div key={group.label}>
-            {!isCollapsed && (
-              <div className="px-3 pb-2 text-[11px] font-bold tracking-wider text-secondary uppercase">
-                {group.label}
-              </div>
-            )}
+        {SIDEBAR_GROUPS.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) =>
+              !item.allowedRoles ||
+              item.allowedRoles.includes(String(user?.role || '').toLowerCase())
+          );
 
-            <ul className="flex flex-col gap-1">
-              {group.items
-                .filter(
-                  (item) =>
-                    !item.allowedRoles ||
-                    item.allowedRoles.includes(String(user?.role || '').toLowerCase())
-                )
-                .map((item) => {
-                const Icon = item.icon;
-                const isActive = activeItem === item.id;
+          if (visibleItems.length === 0) return null;
 
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => onSelectItem(item.id)}
-                      title={isCollapsed ? item.label : undefined}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'group relative flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-all',
-                        isCollapsed && 'justify-center px-0',
-                        isActive
-                          ? 'border-primary/30 bg-gradient-to-r from-primary/14 to-secondary/7 font-semibold text-brand-cyan-dark shadow-xs'
-                          : 'border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                      )}
-                    >
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-primary"
-                        />
-                      )}
+          return (
+            <div key={group.label}>
+              {!isCollapsed && (
+                <div className="px-3 pb-2 text-[11px] font-bold tracking-wider text-secondary uppercase">
+                  {group.label}
+                </div>
+              )}
 
-                      <Icon
+              <ul className="flex flex-col gap-1">
+                {visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeItem === item.id;
+
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectItem(item.id)}
+                        title={isCollapsed ? item.label : undefined}
+                        aria-current={isActive ? 'page' : undefined}
                         className={cn(
-                          'h-[18px] w-[18px] shrink-0 transition-colors',
+                          'group relative flex w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-all',
+                          isCollapsed && 'justify-center px-0',
                           isActive
-                            ? 'text-primary'
-                            : 'text-muted-foreground group-hover:text-primary'
+                            ? 'border-primary/30 bg-gradient-to-r from-primary/14 to-secondary/7 font-semibold text-brand-cyan-dark shadow-xs'
+                            : 'border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         )}
-                      />
+                      >
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-2 bottom-2 -left-3 w-1 rounded-r bg-primary"
+                          />
+                        )}
 
-                      {!isCollapsed && (
-                        <span className="flex-1 truncate">{item.label}</span>
-                      )}
-
-                      {isActive && !isCollapsed && (
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-secondary"
+                        <Icon
+                          className={cn(
+                            'h-[18px] w-[18px] shrink-0 transition-colors',
+                            isActive
+                              ? 'text-primary'
+                              : 'text-muted-foreground group-hover:text-primary'
+                          )}
                         />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+
+                        {!isCollapsed && (
+                          <span className="flex-1 truncate">{item.label}</span>
+                        )}
+
+                        {isActive && !isCollapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 shrink-0 rounded-full bg-secondary"
+                          />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
 
       <Separator />

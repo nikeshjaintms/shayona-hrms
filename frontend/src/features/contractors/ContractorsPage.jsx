@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { CONTRACTOR_STATUS } from '@/constants/appConstants';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { AssignEmployeesModal } from './AssignEmployeesModal';
@@ -151,9 +152,12 @@ export function ContractorsPage({ onAddEmployeeForContractor }) {
   };
 
   const handleDelete = async (contractor) => {
-    const ok = window.confirm(
-      `Delete contractor "${contractor.contractorCode} - ${contractor.contractorName}"?`
-    );
+    const ok = await confirmDialog({
+      title: 'Delete Contractor',
+      message: `Delete contractor "${contractor.contractorCode} - ${contractor.contractorName}"?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
     if (!ok) return;
 
     try {
@@ -181,9 +185,12 @@ export function ContractorsPage({ onAddEmployeeForContractor }) {
 
   const handleRemoveAssignedEmployee = async (emp) => {
     if (!activeContractor) return;
-    const ok = window.confirm(
-      `Remove "${emp.employeeCode} - ${emp.name}" from ${activeContractor.contractorName}?`
-    );
+    const ok = await confirmDialog({
+      title: 'Remove Employee',
+      message: `Remove "${emp.employeeCode} - ${emp.name}" from ${activeContractor.contractorName}?`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
     if (!ok) return;
 
     try {

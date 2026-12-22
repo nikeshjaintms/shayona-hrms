@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { AssignedEmployeesView } from '@/components/shared/AssignedEmployeesView';
 import { AssignExistingEmployeesModal } from '@/components/shared/AssignExistingEmployeesModal';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
@@ -158,9 +159,12 @@ export function DesignationsPage() {
   };
 
   const handleDelete = async (designation) => {
-    const ok = window.confirm(
-      `Delete designation "${designation.DesignationCode} - ${designation.DesignationName}"?`
-    );
+    const ok = await confirmDialog({
+      title: 'Delete Designation',
+      message: `Delete designation "${designation.DesignationCode} - ${designation.DesignationName}"?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
 
     if (!ok) return;
 
@@ -189,9 +193,12 @@ export function DesignationsPage() {
 
   const handleRemoveAssignedEmployee = async (emp) => {
     if (!activeDesignation) return;
-    const ok = window.confirm(
-      `Remove "${emp.employeeCode} - ${emp.name}" from ${activeDesignation.DesignationName}?`
-    );
+    const ok = await confirmDialog({
+      title: 'Remove Employee',
+      message: `Remove "${emp.employeeCode} - ${emp.name}" from ${activeDesignation.DesignationName}?`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
     if (!ok) return;
 
     try {

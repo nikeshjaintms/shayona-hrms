@@ -53,6 +53,12 @@ const SalaryPage = lazy(() =>
   })),
 );
 
+const LockerPage = lazy(() =>
+  import("@/features/locker/LockerPage").then((m) => ({
+    default: m.LockerPage,
+  })),
+);
+
 const ProfilePage = lazy(() =>
   import("@/features/profile/ProfilePage").then((m) => ({
     default: m.ProfilePage,
@@ -108,11 +114,11 @@ export function AppRoutes() {
     }
   }, [activeItem, activeView]);
 
-  const handleSelectRoute = (nextRoute) => {
+  const handleSelectRoute = async (nextRoute) => {
     if (
       nextRoute !== activeItem &&
       activeItem === ROUTES.EMPLOYEES &&
-      !confirmDiscardChanges(hasUnsavedEmployeeForm)
+      !(await confirmDiscardChanges(hasUnsavedEmployeeForm))
     ) {
       return;
     }
@@ -174,6 +180,7 @@ export function AppRoutes() {
           <AttendancePage />
         )}
         {activeView === ROUTES.SALARY && canAccessAdminOrHr && <SalaryPage />}
+        {activeView === ROUTES.LOCKER && <LockerPage />}
         {activeView === ROUTES.PROFILE && <ProfilePage />}
       </Suspense>
     </AppLayout>

@@ -45,11 +45,20 @@ function enumerateIsoDates(startIso, endIso) {
   return dates;
 }
 
+function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function resolveEmployeeShiftForDate(
   employee,
   isoDate,
   override = null,
-  hasAttendance = false
+  hasAttendance = false,
+  todayIso = getTodayIso()
 ) {
   if (override) {
     return {
@@ -69,7 +78,8 @@ function resolveEmployeeShiftForDate(
     };
   }
 
-  if (!hasAttendance) {
+  // Never derive shifts from future attendance punches
+  if (!hasAttendance || isoDate > todayIso) {
     return null;
   }
 
@@ -236,7 +246,26 @@ function buildRosterEmployeeFilters({
   return { clauses, params };
 }
 
-function buildRangeEligibilityCondition(rangeStart, rangeEnd) {
+function buildRangeEligibilityCondition(
+  rangeStart,
+  rangeEnd,
+  todayIso = getTodayIso()
+) {
+  const attendanceEnd = rangeEnd > todayIso ? todayIso : rangeEnd;
+  const hasEligibleAttendanceWindow = rangeStart <= attendanceEnd;
+
+  if (!hasEligibleAttendanceWindow) {
+    return {
+      sql: `EXISTS (
+        SELECT 1 FROM shift_rosters sr_any
+        WHERE sr_any.employee_id = e.id
+          AND sr_any.roster_date >= ?
+          AND sr_any.roster_date <= ?
+      )`,
+      params: [rangeStart, rangeEnd]
+    };
+  }
+
   return {
     sql: `(
       EXISTS (
@@ -254,7 +283,7 @@ function buildRangeEligibilityCondition(rangeStart, rangeEnd) {
     )`,
     params: [
       `${rangeStart} 00:00:00`,
-      `${rangeEnd} 23:59:59`,
+      `${attendanceEnd} 23:59:59`,
       rangeStart,
       rangeEnd
     ]
@@ -339,10 +368,14 @@ async function fetchOverridesMapForEmployees(
 async function fetchAttendanceSetForEmployees(
   employeeIds,
   rangeStart,
-  rangeEnd
+  rangeEnd,
+  todayIso = getTodayIso()
 ) {
   const attendanceSet = new Set();
-  if (employeeIds.length === 0) return attendanceSet;
+  const attendanceEnd = rangeEnd > todayIso ? todayIso : rangeEnd;
+  if (employeeIds.length === 0 || rangeStart > attendanceEnd) {
+    return attendanceSet;
+  }
 
   const placeholders = employeeIds.map(() => "?").join(", ");
   const [rows] = await getPool().query(
@@ -350,7 +383,7 @@ async function fetchAttendanceSetForEmployees(
     FROM attendance_punches
     WHERE punch_at >= ? AND punch_at <= ?
       AND employee_id IN (${placeholders})`,
-    [`${rangeStart} 00:00:00`, `${rangeEnd} 23:59:59`, ...employeeIds]
+    [`${rangeStart} 00:00:00`, `${attendanceEnd} 23:59:59`, ...employeeIds]
   );
 
   for (const row of rows) {
@@ -370,7 +403,12 @@ async function listRosterCalendar({
     throw new AppError("Valid year and month are required", 400);
   }
 
-  const eligibility = buildRangeEligibilityCondition(rangeStart, rangeEnd);
+  const todayIso = getTodayIso();
+  const eligibility = buildRangeEligibilityCondition(
+    rangeStart,
+    rangeEnd,
+    todayIso
+  );
   const empFilters = buildRosterEmployeeFilters({ department, employeeId });
   const clauses = [eligibility.sql, ...empFilters.clauses];
   const params = [...eligibility.params, ...empFilters.params];
@@ -393,7 +431,7 @@ async function listRosterCalendar({
   const employeeIds = employees.map((emp) => Number(emp.id));
   const [overrideMap, attendanceSet] = await Promise.all([
     fetchOverridesMapForEmployees(employeeIds, rangeStart, rangeEnd),
-    fetchAttendanceSetForEmployees(employeeIds, rangeStart, rangeEnd)
+    fetchAttendanceSetForEmployees(employeeIds, rangeStart, rangeEnd, todayIso)
   ]);
   const dates = enumerateIsoDates(rangeStart, rangeEnd);
   const rosters = [];
@@ -407,7 +445,8 @@ async function listRosterCalendar({
         emp,
         isoDate,
         override,
-        hasAttendance
+        hasAttendance,
+        todayIso
       );
       if (resolved) {
         rosters.push(resolved);
@@ -429,7 +468,12 @@ async function listRosterMatrix({
   page = 1
 }) {
   const { rangeStart, rangeEnd } = resolveStrictMonthRange(year, month);
-  const eligibility = buildRangeEligibilityCondition(rangeStart, rangeEnd);
+  const todayIso = getTodayIso();
+  const eligibility = buildRangeEligibilityCondition(
+    rangeStart,
+    rangeEnd,
+    todayIso
+  );
   const empFilters = buildRosterEmployeeFilters({
     search,
     department,
@@ -480,7 +524,7 @@ async function listRosterMatrix({
   const employeeIds = employees.map((emp) => Number(emp.id));
   const [overrideMap, attendanceSet] = await Promise.all([
     fetchOverridesMapForEmployees(employeeIds, rangeStart, rangeEnd),
-    fetchAttendanceSetForEmployees(employeeIds, rangeStart, rangeEnd)
+    fetchAttendanceSetForEmployees(employeeIds, rangeStart, rangeEnd, todayIso)
   ]);
   const dates = enumerateIsoDates(rangeStart, rangeEnd);
   const rosters = [];
@@ -494,7 +538,8 @@ async function listRosterMatrix({
         emp,
         isoDate,
         override,
-        hasAttendance
+        hasAttendance,
+        todayIso
       );
       if (resolved) {
         rosters.push(resolved);

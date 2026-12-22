@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,11 +104,13 @@ export function SalaryTransferTab({ departmentFilterOptions }) {
   };
 
   const handleDeleteTransfer = async (transfer) => {
-    if (
-      !window.confirm(
-        `Remove salary transfer for ${transfer.employeeName} (${transfer.salaryMonth})?`
-      )
-    ) {
+    const ok = await confirmDialog({
+      title: 'Remove Salary Transfer',
+      message: `Remove salary transfer for ${transfer.employeeName} (${transfer.salaryMonth})?`,
+      confirmLabel: 'Remove',
+      variant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {

@@ -177,8 +177,17 @@ async function ensureSampleEmployees(pool) {
   return byCode;
 }
 
+function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 function buildMonthlyPunchBlueprints() {
   const blueprints = [];
+  const todayIso = getTodayIso();
 
   for (const yearMonth of SEED_MONTHS) {
     const [yearStr, monthStr] = yearMonth.split("-");
@@ -192,6 +201,7 @@ function buildMonthlyPunchBlueprints() {
       if (dow === 0) continue; // Weekly Off (Sunday)
 
       const isoDate = `${yearMonth}-${String(day).padStart(2, "0")}`;
+      if (isoDate > todayIso) continue; // Do not seed future attendance punches
       const satOrdinal = dow === 6 ? Math.ceil(day / 7) : 0;
 
       // 0001 (Sachin): Mon-Sat (1 leave on day 12), OT enabled on selected days

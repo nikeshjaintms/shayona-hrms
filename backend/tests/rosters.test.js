@@ -297,4 +297,40 @@ describe("Shift Rosters Module (/api/rosters)", () => {
       "2026-12-17"
     ]);
   });
+
+  it("hides future attendance-derived shifts while keeping explicit future roster overrides", async () => {
+    const empRes = await agent
+      .post("/api/employees")
+      .send(buildValidEmployee({ employeeCode: "E099", name: "Future Check" }));
+    const employeeId = empRes.body.employee.id;
+
+    // Insert a future attendance punch (should NOT appear in calendar/matrix)
+    await agent.post("/api/attendance/manual").send({
+      employeeId,
+      date: "2026-12-28",
+      checkIn: "09:00",
+      checkOut: "18:00"
+    });
+
+    // Insert an explicit future roster override (SHOULD still appear)
+    await agent.post("/api/rosters").send({
+      employeeId,
+      shiftKey: "night",
+      date: "2026-12-29",
+      note: "Planned night shift"
+    });
+
+    const cal = await agent.get(
+      `/api/rosters/calendar?year=2026&month=12&employeeId=${employeeId}`
+    );
+    expect(cal.status).toBe(200);
+    expect(cal.body.rosters.map((r) => r.date)).toEqual(["2026-12-29"]);
+    expect(cal.body.rosters[0].isOverride).toBe(true);
+
+    const matrix = await agent.get(
+      `/api/rosters/matrix?year=2026&month=12&employeeId=${employeeId}&page=1&limit=10`
+    );
+    expect(matrix.status).toBe(200);
+    expect(matrix.body.rosters.map((r) => r.date)).toEqual(["2026-12-29"]);
+  });
 });

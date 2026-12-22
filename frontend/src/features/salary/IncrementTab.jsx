@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { History, IndianRupee, Plus, Search, Trash2, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -153,11 +154,13 @@ export function IncrementTab({ departmentFilterOptions }) {
   };
 
   const handleDelete = async (item) => {
-    if (
-      !window.confirm(
-        `Delete increment record (${currency(item.incrementAmount)} / hr) for ${item.employeeName}?`
-      )
-    ) {
+    const ok = await confirmDialog({
+      title: 'Delete Increment',
+      message: `Delete increment record (${currency(item.incrementAmount)} / hr) for ${item.employeeName}?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {

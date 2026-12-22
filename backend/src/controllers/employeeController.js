@@ -8,6 +8,33 @@ const { sendSuccess } = require("../utils/response");
 const WORKBOOK_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+const PRIVILEGED_ROLES = new Set(["admin", "hr"]);
+const SENSITIVE_PII_FIELDS = [
+  "aadhaarNo",
+  "panNo",
+  "mobile",
+  "email",
+  "permanentAddress",
+  "localAddress",
+  "dateOfBirth",
+  "fatherName",
+  "pin"
+];
+
+function sanitizeEmployeeForRole(employee, user) {
+  if (!employee) return employee;
+  if (PRIVILEGED_ROLES.has(String(user?.role || "").toLowerCase())) {
+    return employee;
+  }
+  const sanitized = { ...employee };
+  for (const field of SENSITIVE_PII_FIELDS) {
+    if (field in sanitized) {
+      sanitized[field] = "";
+    }
+  }
+  return sanitized;
+}
+
 const list = asyncHandler(async (req, res) => {
   const { limit, offset, page } = parsePagination(req.query);
   const result = await employeeService.listEmployeeDirectory({
@@ -19,7 +46,12 @@ const list = asyncHandler(async (req, res) => {
     offset,
     page
   });
-  return sendSuccess(res, result);
+  return sendSuccess(res, {
+    ...result,
+    employees: result.employees.map((emp) =>
+      sanitizeEmployeeForRole(emp, req.user)
+    )
+  });
 });
 
 const masterOptions = asyncHandler(async (_req, res) => {
@@ -32,7 +64,9 @@ const getById = asyncHandler(async (req, res) => {
   if (!employee) {
     throw new AppError("Employee not found", 404);
   }
-  return sendSuccess(res, { employee });
+  return sendSuccess(res, {
+    employee: sanitizeEmployeeForRole(employee, req.user)
+  });
 });
 
 const create = asyncHandler(async (req, res) => {

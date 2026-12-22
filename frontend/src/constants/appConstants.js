@@ -6,6 +6,7 @@ export const ROUTES = {
   DESIGNATIONS: 'designations',
   ATTENDANCE: 'attendance',
   SALARY: 'salary',
+  LOCKER: 'locker',
   PROFILE: 'profile',
 };
 
@@ -17,6 +18,7 @@ export const ROUTE_PATHS = {
   [ROUTES.DESIGNATIONS]: '/designations',
   [ROUTES.ATTENDANCE]: '/attendance',
   [ROUTES.SALARY]: '/salary',
+  [ROUTES.LOCKER]: '/locker',
   [ROUTES.PROFILE]: '/profile',
 };
 

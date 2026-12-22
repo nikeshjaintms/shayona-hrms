@@ -183,4 +183,63 @@ describe("Phase 1 Security Controls (Helmet, Rate Limit, CORS, Roles, Seeding)",
       env.isProd = prevIsProd;
     }
   });
+
+  it("redacts sensitive employee PII for employee role while preserving it for HR/admin", async () => {
+    const hrAgent = await createAuthedAgent("hr");
+    const employeeAgent = await createAuthedAgent("employee");
+
+    const created = await hrAgent
+      .post("/api/employees")
+      .send(buildValidEmployee());
+    expect(created.status).toBe(201);
+    const empId = created.body.employee.id;
+
+    const hrDetail = await hrAgent.get(`/api/employees/${empId}`);
+    expect(hrDetail.status).toBe(200);
+    expect(hrDetail.body.employee.aadhaarNo).toBe("123456789012");
+    expect(hrDetail.body.employee.panNo).toBe("ABCDE1234F");
+
+    const empList = await employeeAgent.get("/api/employees");
+    expect(empList.status).toBe(200);
+    expect(empList.body.employees[0].name).toBe("Kiranbhai Patel");
+    expect(empList.body.employees[0].aadhaarNo).toBe("");
+    expect(empList.body.employees[0].panNo).toBe("");
+    expect(empList.body.employees[0].mobile).toBe("");
+    expect(empList.body.employees[0].email).toBe("");
+    expect(empList.body.employees[0].permanentAddress).toBe("");
+
+    const empDetail = await employeeAgent.get(`/api/employees/${empId}`);
+    expect(empDetail.status).toBe(200);
+    expect(empDetail.body.employee.aadhaarNo).toBe("");
+    expect(empDetail.body.employee.panNo).toBe("");
+  });
+
+  it("invalidates previously issued JWT sessions when a user changes password", async () => {
+    const sessionA = await createAuthedAgent("employee");
+    const sessionB = await createAuthedAgent("employee");
+
+    expect((await sessionA.get("/api/auth/me")).status).toBe(200);
+    expect((await sessionB.get("/api/auth/me")).status).toBe(200);
+
+    const changed = await sessionA.put("/api/auth/password").send({
+      currentPassword: "Employee@123",
+      newPassword: "NewEmployee@456",
+      confirmPassword: "NewEmployee@456"
+    });
+    expect(changed.status).toBe(200);
+
+    // Session A got a fresh cookie and stays valid
+    expect((await sessionA.get("/api/auth/me")).status).toBe(200);
+
+    // Session B holds the old token_version JWT -> rejected with 401
+    expect((await sessionB.get("/api/auth/me")).status).toBe(401);
+
+    // Restore original password for subsequent tests
+    const restored = await sessionA.put("/api/auth/password").send({
+      currentPassword: "NewEmployee@456",
+      newPassword: "Employee@123",
+      confirmPassword: "Employee@123"
+    });
+    expect(restored.status).toBe(200);
+  });
 });

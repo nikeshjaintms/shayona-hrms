@@ -336,9 +336,9 @@ export function ShiftDashboardPage({
       note: modalNote,
     }) !== JSON.stringify(modalInitialSnapshot);
 
-  const handleCloseShiftModal = () => {
+  const handleCloseShiftModal = async () => {
     if (isUpdatingShift) return;
-    if (!confirmDiscardChanges(isShiftModalDirty)) return;
+    if (!(await confirmDiscardChanges(isShiftModalDirty))) return;
     setShiftModalOpen(false);
   };
 

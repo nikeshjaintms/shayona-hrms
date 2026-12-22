@@ -16,6 +16,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { confirmDialog } from '@/utils/confirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -234,11 +235,13 @@ export function SalaryPage() {
   };
 
   const remove = async (salary) => {
-    if (
-      !window.confirm(
-        `Delete salary structure for ${salary.employeeName}?`
-      )
-    ) {
+    const ok = await confirmDialog({
+      title: 'Delete Salary Structure',
+      message: `Delete salary structure for ${salary.employeeName}?`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (!ok) {
       return;
     }
     try {

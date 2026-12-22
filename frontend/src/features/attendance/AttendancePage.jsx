@@ -63,6 +63,7 @@ export function AttendancePage() {
     { checkIn: "", checkOut: "" },
   ]);
   const [manualCheckOutNextDay, setManualCheckOutNextDay] = useState(false);
+  const [manualErrors, setManualErrors] = useState({});
   const [reportFromDate, setReportFromDate] = useState(
     () => `${getToday().slice(0, 7)}-01`,
   );
@@ -377,24 +378,32 @@ export function AttendancePage() {
 
   const handleManualEntry = async (event) => {
     event.preventDefault();
+    const nextErrors = {};
     if (!manualEmployeeId) {
-      toast.error("Choose an employee for manual attendance.");
-      return;
+      nextErrors.employee = "Please select an employee for manual attendance.";
     }
     if (!manualPunchPairs.some((pair) => pair.checkIn || pair.checkOut)) {
-      toast.error("Enter a check-in time, check-out time, or both.");
+      nextErrors.punchPairs =
+        "Enter a check-in time, check-out time, or both.";
+    } else {
+      const finalPunchPair = [...manualPunchPairs]
+        .reverse()
+        .find((pair) => pair.checkIn || pair.checkOut);
+      if (
+        manualCheckOutNextDay &&
+        (!finalPunchPair?.checkIn || !finalPunchPair?.checkOut)
+      ) {
+        nextErrors.punchPairs =
+          "Overnight check-out requires both check-in and check-out times.";
+      }
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setManualErrors(nextErrors);
       return;
     }
-    const finalPunchPair = [...manualPunchPairs]
-      .reverse()
-      .find((pair) => pair.checkIn || pair.checkOut);
-    if (
-      manualCheckOutNextDay &&
-      (!finalPunchPair?.checkIn || !finalPunchPair?.checkOut)
-    ) {
-      toast.error("Overnight check-out requires both times.");
-      return;
-    }
+
+    setManualErrors({});
 
     try {
       const result = await createManualAttendance({
@@ -756,7 +765,7 @@ export function AttendancePage() {
           </div>
         </div>
 
-        <form onSubmit={handleManualEntry} className="space-y-4">
+        <form onSubmit={handleManualEntry} noValidate className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <SearchableDropdown
               id="manual-department"
@@ -790,9 +799,19 @@ export function AttendancePage() {
                 }
                 emptyText="No employees found."
                 disabled={isLoadingEmployees || isSavingManual}
-                required
-                onChange={setManualEmployeeId}
+                hasError={Boolean(manualErrors.employee)}
+                onChange={(val) => {
+                  setManualEmployeeId(val);
+                  if (manualErrors.employee) {
+                    setManualErrors((prev) => ({ ...prev, employee: "" }));
+                  }
+                }}
               />
+              {manualErrors.employee && (
+                <p role="alert" className="mt-1 text-xs text-brand-magenta">
+                  {manualErrors.employee}
+                </p>
+              )}
               {employeesError && (
                 <span className="text-brand-magenta">
                   Unable to load employees.
@@ -816,15 +835,18 @@ export function AttendancePage() {
                     type="time"
                     step="1"
                     value={pair.checkIn}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setManualPunchPairs((current) =>
                         current.map((item, itemIndex) =>
                           itemIndex === index
                             ? { ...item, checkIn: event.target.value }
                             : item,
                         ),
-                      )
-                    }
+                      );
+                      if (manualErrors.punchPairs) {
+                        setManualErrors((prev) => ({ ...prev, punchPairs: "" }));
+                      }
+                    }}
                     disabled={isSavingManual}
                   />
                 </label>
@@ -834,15 +856,18 @@ export function AttendancePage() {
                     type="time"
                     step="1"
                     value={pair.checkOut}
-                    onChange={(event) =>
+                    onChange={(event) => {
                       setManualPunchPairs((current) =>
                         current.map((item, itemIndex) =>
                           itemIndex === index
                             ? { ...item, checkOut: event.target.value }
                             : item,
                         ),
-                      )
-                    }
+                      );
+                      if (manualErrors.punchPairs) {
+                        setManualErrors((prev) => ({ ...prev, punchPairs: "" }));
+                      }
+                    }}
                     disabled={isSavingManual}
                   />
                 </label>
@@ -864,6 +889,11 @@ export function AttendancePage() {
                 )}
               </div>
             ))}
+            {manualErrors.punchPairs && (
+              <p role="alert" className="text-xs text-brand-magenta">
+                {manualErrors.punchPairs}
+              </p>
+            )}
             <div className="flex flex-wrap items-center gap-4">
               <Button
                 type="button"
@@ -1143,7 +1173,6 @@ export function AttendancePage() {
                           <Input
                             type="time"
                             step="1"
-                            required
                             value={editingPunchTime}
                             onChange={(event) =>
                               setEditingPunchTime(event.target.value)
@@ -1370,7 +1399,7 @@ function SearchableDropdown({
   placeholder,
   emptyText,
   disabled,
-  required = false,
+  hasError = false,
   onChange,
 }) {
   const [query, setQuery] = useState("");
@@ -1430,8 +1459,13 @@ function SearchableDropdown({
           aria-activedescendant={
             activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined
           }
-          required={required && !value}
+          aria-invalid={hasError}
           disabled={disabled}
+          className={
+            hasError
+              ? "border-brand-magenta focus-visible:border-brand-magenta focus-visible:ring-brand-magenta/20"
+              : undefined
+          }
           placeholder={placeholder}
           value={isOpen ? query : selectedOption?.label || ""}
           onFocus={() => {

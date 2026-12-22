@@ -11,6 +11,7 @@ const { errorHandler } = require("./middlewares/errorHandler");
 const { apiLimiter } = require("./middlewares/rateLimitMiddleware");
 const { AppError } = require("./utils/AppError");
 const { UPLOADS_ROOT, ensureUploadDirs } = require("./utils/fileStorage");
+const { ensureLockerDir } = require("./utils/lockerStorage");
 const { sendSuccess } = require("./utils/response");
 const authRoutes = require("./routes/authRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
@@ -20,10 +21,13 @@ const contractorRoutes = require("./routes/contractorRoutes");
 const departmentRoutes = require("./routes/departmentRoutes");
 const designationRoutes = require("./routes/designationRoutes");
 const salaryRoutes = require("./routes/salaryRoutes");
-
+const lockerRoutes = require("./routes/lockerRoutes");
 const app = express();
+if (env.isProd) {
+  app.set("trust proxy", 1);
+}
 ensureUploadDirs();
-
+ensureLockerDir();
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -87,7 +91,7 @@ app.use("/api/contractors", contractorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
 app.use("/api/salary", salaryRoutes);
-
+app.use("/api/locker", lockerRoutes);
 app.use(errorHandler);
 
 module.exports = { app };

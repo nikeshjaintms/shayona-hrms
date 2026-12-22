@@ -35,13 +35,13 @@ export function AssignEmployeesModal({
       )
     : [];
 
-  const handleRequestClose = () => {
+  const handleRequestClose = async () => {
     if (isAssigning) return;
     if (
-      !confirmDiscardChanges(
+      !(await confirmDiscardChanges(
         selectedIds.length > 0,
         'Discard selected employees and close?'
-      )
+      ))
     ) {
       return;
     }
