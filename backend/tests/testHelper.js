@@ -7,6 +7,7 @@ const {
   shutdownRateLimiters
 } = require("../src/middlewares/rateLimitMiddleware");
 const authService = require("../src/services/authService");
+const { seedRbac } = require("../src/scripts/seedRbac");
 
 const TEST_USERS = {
   admin: {
@@ -50,6 +51,65 @@ async function clearDomainTables() {
   await pool.query("DELETE FROM contractors");
   await pool.query("DELETE FROM departments");
   await pool.query("DELETE FROM designations");
+}
+
+async function clearRbacTables() {
+  const pool = getPool();
+  await pool.query("DELETE FROM user_roles");
+  await pool.query("DELETE FROM role_permissions");
+  await pool.query("DELETE FROM permissions");
+  await pool.query("DELETE FROM roles");
+}
+
+async function seedStandardTestRbac() {
+  await clearRbacTables();
+  await seedRbac();
+}
+
+async function grantUserPermissions(
+  roleKey = "admin",
+  permissions = [],
+  roleName = `test_${roleKey}_${Date.now()}`
+) {
+  const pool = getPool();
+  const email = TEST_USERS[roleKey]?.email || roleKey;
+  const [[user]] = await pool.query(
+    "SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1",
+    [email]
+  );
+  if (!user) {
+    throw new Error(`Test user not found for ${email}`);
+  }
+
+  const [roleResult] = await pool.query(
+    "INSERT INTO roles (name, display_name, is_active) VALUES (?, ?, 1)",
+    [roleName, roleName]
+  );
+  const roleId = roleResult.insertId;
+
+  await pool.query("INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)", [
+    user.id,
+    roleId
+  ]);
+
+  for (const perm of permissions) {
+    const [permResult] = await pool.query(
+      "INSERT INTO permissions (action, subject, conditions, fields, inverted) VALUES (?, ?, ?, ?, ?)",
+      [
+        perm.action,
+        perm.subject,
+        perm.conditions ? JSON.stringify(perm.conditions) : null,
+        perm.fields ? JSON.stringify(perm.fields) : null,
+        perm.inverted ? 1 : 0
+      ]
+    );
+    await pool.query(
+      "INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)",
+      [roleId, permResult.insertId]
+    );
+  }
+
+  return roleId;
 }
 
 async function closeTestDb() {
@@ -135,6 +195,9 @@ module.exports = {
   TEST_USERS,
   initTestDb,
   clearDomainTables,
+  clearRbacTables,
+  seedStandardTestRbac,
+  grantUserPermissions,
   closeTestDb,
   createAuthedAgent,
   buildValidContractor,

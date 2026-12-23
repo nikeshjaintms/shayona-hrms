@@ -7,7 +7,7 @@ const lockerUnlockStore = new MemoryStore();
 
 const lockerUnlockLimiter = rateLimit({
   windowMs: env.rateLimit.windowMs,
-  limit: 10,
+  limit: 60,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   store: lockerUnlockStore,

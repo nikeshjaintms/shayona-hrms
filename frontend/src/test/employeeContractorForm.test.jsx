@@ -141,7 +141,9 @@ describe('EmployeeFormView contractor mode', () => {
     fireEvent.change(screen.getByLabelText(/^category/i), {
       target: { value: '02 - PERMANENT' },
     });
-    expect(screen.getByLabelText(/date of birth/i)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/date of birth/i)
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/permanent address/i)).toBeInTheDocument();
   });
 

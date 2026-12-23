@@ -1,6 +1,8 @@
 const express = require("express");
+const { ACTIONS, SUBJECTS } = require("../ability/abilityConstants");
 const departmentController = require("../controllers/departmentController");
-const { requireAuth, requireRole } = require("../middlewares/authMiddleware");
+const { authorize } = require("../middlewares/abilityMiddleware");
+const { requireAuth } = require("../middlewares/authMiddleware");
 const {
   validateAssignEmployeesBody,
   validateDepartmentBody,
@@ -9,33 +11,38 @@ const {
 
 const router = express.Router();
 
-const requireAdminOrHr = requireRole("admin", "hr");
+const canReadDepartment = authorize(ACTIONS.READ, SUBJECTS.DEPARTMENT);
+const canCreateDepartment = authorize(ACTIONS.CREATE, SUBJECTS.DEPARTMENT);
+const canUpdateDepartment = authorize(ACTIONS.UPDATE, SUBJECTS.DEPARTMENT);
+const canDeleteDepartment = authorize(ACTIONS.DELETE, SUBJECTS.DEPARTMENT);
+const canAssignDepartment = authorize(ACTIONS.ASSIGN, SUBJECTS.DEPARTMENT);
 
 router.use(requireAuth);
 
 // Department CRUD
-router.get("/", departmentController.list);
+router.get("/", canReadDepartment, departmentController.list);
 router.get(
   "/:id",
+  canReadDepartment,
   validatePositiveIntParam("id"),
   departmentController.getById
 );
 router.post(
   "/",
-  requireAdminOrHr,
+  canCreateDepartment,
   validateDepartmentBody,
   departmentController.create
 );
 router.put(
   "/:id",
-  requireAdminOrHr,
+  canUpdateDepartment,
   validatePositiveIntParam("id"),
   validateDepartmentBody,
   departmentController.update
 );
 router.delete(
   "/:id",
-  requireAdminOrHr,
+  canDeleteDepartment,
   validatePositiveIntParam("id"),
   departmentController.remove
 );
@@ -43,26 +50,27 @@ router.delete(
 // Department employees
 router.get(
   "/:id/employees",
+  canReadDepartment,
   validatePositiveIntParam("id"),
   departmentController.listEmployees
 );
 router.post(
   "/:id/employees",
-  requireAdminOrHr,
+  canAssignDepartment,
   validatePositiveIntParam("id"),
   validateAssignEmployeesBody,
   departmentController.assignEmployees
 );
 router.post(
   "/:id/assign-employees",
-  requireAdminOrHr,
+  canAssignDepartment,
   validatePositiveIntParam("id"),
   validateAssignEmployeesBody,
   departmentController.assignEmployees
 );
 router.delete(
   "/:id/employees/:employeeId",
-  requireAdminOrHr,
+  canAssignDepartment,
   validatePositiveIntParam("id"),
   validatePositiveIntParam("employeeId"),
   departmentController.removeEmployee

@@ -1,4 +1,5 @@
 import { Loader2, LogOut } from 'lucide-react';
+import { useAbility } from '@/ability';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -19,6 +20,8 @@ function SidebarInner({
   onLogout,
   isLoggingOut = false,
 }) {
+  const ability = useAbility();
+
   return (
     <div className="flex h-full flex-col bg-sidebar">
       <div
@@ -49,11 +52,21 @@ function SidebarInner({
         aria-label="Primary Sidebar Navigation"
       >
         {SIDEBAR_GROUPS.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) =>
-              !item.allowedRoles ||
-              item.allowedRoles.includes(String(user?.role || '').toLowerCase())
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (
+              item.allowedRoles &&
+              !item.allowedRoles.includes(String(user?.role || '').toLowerCase())
+            ) {
+              return false;
+            }
+            if (
+              item.permission &&
+              !ability.can(item.permission.action, item.permission.subject)
+            ) {
+              return false;
+            }
+            return true;
+          });
 
           if (visibleItems.length === 0) return null;
 

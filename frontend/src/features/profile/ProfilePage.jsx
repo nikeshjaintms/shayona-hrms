@@ -349,7 +349,7 @@ export function ProfilePage() {
               'linear-gradient(135deg, rgba(14,165,233,0.16) 0%, rgba(16,185,129,0.12) 55%, rgba(217,70,239,0.10) 100%)',
           }}
         />
-        <div className="px-6 pb-6">
+        <div className="px-4 pb-5 sm:px-6 sm:pb-6">
           <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
               {photoUrl ? (
@@ -425,7 +425,7 @@ export function ProfilePage() {
             <form
               onSubmit={handleSaveProfile}
               noValidate
-              className="rounded-2xl border border-border bg-card p-6 shadow-xs"
+              className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -792,7 +792,7 @@ export function ProfilePage() {
             <form
               onSubmit={handleChangePassword}
               noValidate
-              className="rounded-2xl border border-border bg-card p-6 shadow-xs"
+              className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6"
             >
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-magenta/10 text-brand-magenta">

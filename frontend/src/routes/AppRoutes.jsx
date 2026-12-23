@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { ACTIONS, SUBJECTS, useAbility } from "@/ability";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { useGetHealthQuery, useLogoutMutation } from "@/features/auth/authApi";
@@ -47,6 +48,12 @@ const AttendancePage = lazy(() =>
   })),
 );
 
+const MyAttendancePage = lazy(() =>
+  import("@/features/attendance/MyAttendancePage").then((m) => ({
+    default: m.MyAttendancePage,
+  })),
+);
+
 const SalaryPage = lazy(() =>
   import("@/features/salary/SalaryPage").then((m) => ({
     default: m.SalaryPage,
@@ -59,6 +66,24 @@ const LockerPage = lazy(() =>
   })),
 );
 
+const RolesPermissionsPage = lazy(() =>
+  import("@/features/rbac/RolesPermissionsPage").then((m) => ({
+    default: m.RolesPermissionsPage,
+  })),
+);
+
+const PermissionsPage = lazy(() =>
+  import("@/features/rbac/PermissionsPage").then((m) => ({
+    default: m.PermissionsPage,
+  })),
+);
+
+const UsersPage = lazy(() =>
+  import("@/features/users/UsersPage").then((m) => ({
+    default: m.UsersPage,
+  })),
+);
+
 const ProfilePage = lazy(() =>
   import("@/features/profile/ProfilePage").then((m) => ({
     default: m.ProfilePage,
@@ -67,9 +92,17 @@ const ProfilePage = lazy(() =>
 
 export function AppRoutes() {
   const user = useSelector((state) => state.auth.user);
-  const canAccessAdminOrHr = ["admin", "hr"].includes(
-    String(user?.role || "").toLowerCase(),
-  );
+  const ability = useAbility();
+  const canReadDepartments = ability.can(ACTIONS.READ, SUBJECTS.DEPARTMENT);
+  const canReadDesignations = ability.can(ACTIONS.READ, SUBJECTS.DESIGNATION);
+  const canReadContractors = ability.can(ACTIONS.READ, SUBJECTS.CONTRACTOR);
+  const canReadEmployees = ability.can(ACTIONS.READ, SUBJECTS.EMPLOYEE);
+  const canReadRoster = ability.can(ACTIONS.READ, SUBJECTS.ROSTER);
+  const canReadAttendance = ability.can(ACTIONS.READ, SUBJECTS.ATTENDANCE);
+  const canReadSalary = ability.can(ACTIONS.READ, SUBJECTS.SALARY);
+  const canReadLocker = ability.can(ACTIONS.READ, SUBJECTS.LOCKER);
+  const canReadUsers = ability.can(ACTIONS.READ, SUBJECTS.USER);
+  const isAdmin = String(user?.role || "").toLowerCase() === "admin";
   const { data: healthData, isLoading: isCheckingHealth } = useGetHealthQuery();
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
 
@@ -78,9 +111,16 @@ export function AppRoutes() {
 
   const [hasUnsavedEmployeeForm, setHasUnsavedEmployeeForm] = useState(false);
   const activeView =
-    (activeItem === ROUTES.ATTENDANCE || activeItem === ROUTES.SALARY) &&
-    user?.role &&
-    !canAccessAdminOrHr
+    (activeItem === ROUTES.ATTENDANCE && !canReadAttendance) ||
+    (activeItem === ROUTES.SALARY && !canReadSalary) ||
+    (activeItem === ROUTES.ROLES_PERMISSIONS && user?.role && !isAdmin) ||
+    (activeItem === ROUTES.PERMISSIONS && user?.role && !isAdmin) ||
+    (activeItem === ROUTES.USERS && !canReadUsers) ||
+    (activeItem === ROUTES.LOCKER && !canReadLocker) ||
+    (activeItem === ROUTES.DEPARTMENTS && !canReadDepartments) ||
+    (activeItem === ROUTES.DESIGNATIONS && !canReadDesignations) ||
+    (activeItem === ROUTES.CONTRACTORS && !canReadContractors) ||
+    (activeItem === ROUTES.EMPLOYEES && !canReadEmployees)
       ? ROUTES.OVERVIEW
       : activeItem;
 
@@ -152,12 +192,19 @@ export function AppRoutes() {
       <Suspense fallback={<PageSkeleton />}>
         {activeView === ROUTES.OVERVIEW && (
           <ShiftDashboardPage
-            onOpenEmployees={() => handleSelectRoute(ROUTES.EMPLOYEES)}
-            canAccessAttendance={canAccessAdminOrHr}
+            user={user}
+            onNavigate={handleSelectRoute}
+            onOpenEmployees={
+              canReadEmployees
+                ? () => handleSelectRoute(ROUTES.EMPLOYEES)
+                : undefined
+            }
+            canAccessAttendance={canReadAttendance}
+            canAccessRoster={canReadRoster}
           />
         )}
 
-        {activeView === ROUTES.EMPLOYEES && (
+        {activeView === ROUTES.EMPLOYEES && canReadEmployees && (
           <EmployeesPage
             key={preselectedContractor?.id || "employees-default"}
             initialContractor={preselectedContractor}
@@ -167,20 +214,38 @@ export function AppRoutes() {
           />
         )}
 
-        {activeView === ROUTES.CONTRACTORS && (
+        {activeView === ROUTES.CONTRACTORS && canReadContractors && (
           <ContractorsPage
             onAddEmployeeForContractor={handleAddEmployeeForContractor}
           />
         )}
 
-        {activeView === ROUTES.DEPARTMENTS && <DepartmentsPage />}
+        {activeView === ROUTES.DEPARTMENTS && canReadDepartments && (
+          <DepartmentsPage />
+        )}
 
-        {activeView === ROUTES.DESIGNATIONS && <DesignationsPage />}
-        {activeView === ROUTES.ATTENDANCE && canAccessAdminOrHr && (
+        {activeView === ROUTES.DESIGNATIONS && canReadDesignations && (
+          <DesignationsPage />
+        )}
+        {activeView === ROUTES.ATTENDANCE && canReadAttendance && (
           <AttendancePage />
         )}
-        {activeView === ROUTES.SALARY && canAccessAdminOrHr && <SalaryPage />}
-        {activeView === ROUTES.LOCKER && <LockerPage />}
+        {activeView === ROUTES.MY_ATTENDANCE && (
+          <MyAttendancePage
+            onOpenAttendance={
+              canReadAttendance
+                ? () => handleSelectRoute(ROUTES.ATTENDANCE)
+                : undefined
+            }
+          />
+        )}
+        {activeView === ROUTES.SALARY && canReadSalary && <SalaryPage />}
+        {activeView === ROUTES.LOCKER && canReadLocker && <LockerPage />}
+        {activeView === ROUTES.USERS && canReadUsers && <UsersPage />}
+        {activeView === ROUTES.ROLES_PERMISSIONS && isAdmin && (
+          <RolesPermissionsPage />
+        )}
+        {activeView === ROUTES.PERMISSIONS && isAdmin && <PermissionsPage />}
         {activeView === ROUTES.PROFILE && <ProfilePage />}
       </Suspense>
     </AppLayout>

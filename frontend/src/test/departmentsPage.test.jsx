@@ -1,17 +1,40 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { AppAbilityProvider } from '@/ability';
+import authReducer from '@/features/auth/authSlice';
 import { DepartmentsPage } from '@/features/department/DepartmentsPage';
 import { baseApi } from '@/services/baseApi';
 
-function createTestStore() {
+function createTestStore(rules = []) {
   return configureStore({
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
+      auth: authReducer,
+    },
+    preloadedState: {
+      auth: {
+        user: { id: '1', name: 'Tester', role: 'employee' },
+        roles: rules.length > 0 ? ['dept_role'] : [],
+        rules,
+        isAuthenticated: true,
+        isCheckingAuth: false,
+      },
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(baseApi.middleware),
   });
+}
+
+function renderWithAbility(rules = []) {
+  const store = createTestStore(rules);
+  return render(
+    <Provider store={store}>
+      <AppAbilityProvider>
+        <DepartmentsPage />
+      </AppAbilityProvider>
+    </Provider>
+  );
 }
 
 describe('DepartmentsPage', () => {
@@ -19,7 +42,17 @@ describe('DepartmentsPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders department rows and employee totals from the API response', async () => {
+  it('blocks access when user lacks read Department permission', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderWithAbility([]);
+
+    expect(
+      screen.getByText('You do not have permission to view Department Master.')
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders department rows and hides write buttons for read-only users', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -38,17 +71,22 @@ describe('DepartmentsPage', () => {
       )
     );
 
-    render(
-      <Provider store={createTestStore()}>
-        <DepartmentsPage />
-      </Provider>
-    );
+    renderWithAbility([{ action: 'read', subject: 'Department' }]);
 
     expect(await screen.findByText('Glass Production')).toBeInTheDocument();
     expect(screen.getByText('2', { selector: 'div' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /add department/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /edit glass production/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /delete glass production/i })
+    ).not.toBeInTheDocument();
   });
 
-  it('submits a department with all required form fields', async () => {
+  it('submits a department with all required form fields when create permission is granted', async () => {
     let submittedBody;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input.url;
@@ -78,11 +116,10 @@ describe('DepartmentsPage', () => {
       );
     });
 
-    render(
-      <Provider store={createTestStore()}>
-        <DepartmentsPage />
-      </Provider>
-    );
+    renderWithAbility([
+      { action: 'read', subject: 'Department' },
+      { action: 'create', subject: 'Department' },
+    ]);
 
     fireEvent.click(
       await screen.findByRole('button', { name: /add department/i })

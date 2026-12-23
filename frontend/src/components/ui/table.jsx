@@ -29,8 +29,8 @@ export function DataTable({
     {
       key: 'serialNumber',
       header: 'Sr. No.',
-      headerClassName: 'w-20',
-      cellClassName: 'w-20 font-medium text-muted-foreground',
+      headerClassName: 'w-14 sm:w-20',
+      cellClassName: 'w-14 sm:w-20 font-medium text-muted-foreground',
       render: (_row, index) => serialNumberOffset + index + 1,
     },
     ...columns,
@@ -38,7 +38,7 @@ export function DataTable({
   const colSpan = tableColumns.length;
 
   return (
-    <div className="overflow-x-auto">
+    <div className="w-full min-w-0 overflow-x-auto">
       <table
         className={cn(
           'w-full border-collapse text-left text-sm',
@@ -143,8 +143,8 @@ export function DataTablePagination({
   const safePage = Math.min(Math.max(1, Number(page) || 1), safeTotalPages);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-border bg-[#fcfdff] px-4 py-3 text-xs text-muted-foreground sm:px-6">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col items-center justify-between gap-2.5 rounded-b-2xl border-t border-border bg-[#fcfdff] px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:gap-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
         <label htmlFor={selectId}>Rows per page</label>
         <select
           id={selectId}

@@ -3,10 +3,12 @@ const {
   app,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
   initTestDb,
-  request
+  request,
+  seedStandardTestRbac
 } = require("./testHelper");
 const { getPool } = require("../src/config/db");
 
@@ -15,6 +17,7 @@ describe("Salary Module (/api/salary)", () => {
 
   beforeAll(async () => {
     await initTestDb();
+    await seedStandardTestRbac();
     agent = await createAuthedAgent();
   });
 
@@ -31,6 +34,7 @@ describe("Salary Module (/api/salary)", () => {
     await getPool().query("DELETE FROM salary_increments");
     await getPool().query("DELETE FROM salary_transfers");
     await getPool().query("DELETE FROM salary_structures");
+    await clearRbacTables();
     await closeTestDb();
   });
 

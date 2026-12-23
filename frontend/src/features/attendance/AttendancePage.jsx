@@ -545,10 +545,10 @@ export function AttendancePage() {
             Review punches and import a completed employee workbook.
           </p>
         </div>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
           <label
             htmlFor="attendance-main-date"
-            className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground"
+            className="flex w-full flex-col gap-1 text-xs font-medium text-muted-foreground sm:max-w-[190px]"
           >
             Attendance date
             <DatePicker

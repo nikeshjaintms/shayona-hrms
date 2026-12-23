@@ -7,10 +7,12 @@ const {
   app,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
   initTestDb,
-  request
+  request,
+  seedStandardTestRbac
 } = require("./testHelper");
 
 function parseWorkbook(response, callback) {
@@ -26,6 +28,7 @@ describe("Attendance Module (/api/attendance)", () => {
 
   beforeAll(async () => {
     await initTestDb();
+    await seedStandardTestRbac();
     adminAgent = await createAuthedAgent("admin");
     hrAgent = await createAuthedAgent("hr");
     employeeAgent = await createAuthedAgent("employee");
@@ -36,6 +39,7 @@ describe("Attendance Module (/api/attendance)", () => {
   });
 
   afterAll(async () => {
+    await clearRbacTables();
     await closeTestDb();
   });
 
@@ -723,5 +727,66 @@ describe("Attendance Module (/api/attendance)", () => {
     expect(
       longShiftPdf.toString("latin1").match(/\/Type \/Page\b/g)
     ).toHaveLength(1);
+  });
+
+  it("returns only the logged-in employee's own attendance on GET /api/attendance/me", async () => {
+    const hrAgent = await createAuthedAgent("hr");
+    const empAgent = await createAuthedAgent("employee");
+
+    // Linked employee matching TEST_USERS.employee (email: employee@shayonaglass.com)
+    const ownEmp = await hrAgent.post("/api/employees").send(
+      buildValidEmployee({
+        employeeCode: "SHY-104",
+        userId: "SHY-104",
+        name: "Aarav Mehta",
+        email: "employee@shayonaglass.com"
+      })
+    );
+    const otherEmp = await hrAgent.post("/api/employees").send(
+      buildValidEmployee({
+        employeeCode: "SHY-205",
+        userId: "SHY-205",
+        name: "Other Worker",
+        email: "other@shayonaglass.com"
+      })
+    );
+
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId: ownEmp.body.employee.id,
+      date: "2026-12-10",
+      checkIn: "09:00",
+      checkOut: "18:00"
+    });
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId: ownEmp.body.employee.id,
+      date: "2026-12-11",
+      checkIn: "09:15"
+    });
+    await hrAgent.post("/api/attendance/manual").send({
+      employeeId: otherEmp.body.employee.id,
+      date: "2026-12-10",
+      checkIn: "08:00",
+      checkOut: "17:00"
+    });
+
+    // Even if query string tries to spoof another employeeId, endpoint stays scoped to req.user
+    const res = await empAgent.get(
+      `/api/attendance/me?month=2026-12&employeeId=${otherEmp.body.employee.id}`
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.linked).toBe(true);
+    expect(res.body.employee.employeeCode).toBe("SHY-104");
+    expect(res.body.rows).toHaveLength(2);
+    expect(res.body.summary).toMatchObject({
+      daysPresent: 2,
+      totalPunches: 3,
+      singlePunchDays: 1,
+      totalMinutes: 540,
+      totalWorkHours: "09:00"
+    });
+
+    expect(
+      (await empAgent.get("/api/attendance/me?month=invalid")).status
+    ).toBe(400);
   });
 });

@@ -1,11 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { AppAbilityProvider } from '@/ability';
 import authReducer from '@/features/auth/authSlice';
 import { LockerPage } from '@/features/locker/LockerPage';
 import { baseApi } from '@/services/baseApi';
 
-function createStore(role = 'admin') {
+function createStore(role = 'admin', rules = []) {
   return configureStore({
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
@@ -14,6 +15,8 @@ function createStore(role = 'admin') {
     preloadedState: {
       auth: {
         user: { id: '1', name: 'Test User', role },
+        roles: [],
+        rules,
         isAuthenticated: true,
         isCheckingAuth: false,
       },
@@ -21,6 +24,16 @@ function createStore(role = 'admin') {
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware().concat(baseApi.middleware),
   });
+}
+
+function renderLocker(role, rules) {
+  return render(
+    <Provider store={createStore(role, rules)}>
+      <AppAbilityProvider>
+        <LockerPage />
+      </AppAbilityProvider>
+    </Provider>
+  );
 }
 
 describe('LockerPage', () => {
@@ -65,11 +78,7 @@ describe('LockerPage', () => {
         });
       });
 
-    render(
-      <Provider store={createStore('admin')}>
-        <LockerPage />
-      </Provider>
-    );
+    renderLocker('admin', [{ action: 'manage', subject: 'Locker' }]);
 
     expect(
       await screen.findByText('Aadhaar Card - Aarav')
@@ -108,11 +117,12 @@ describe('LockerPage', () => {
       });
     });
 
-    render(
-      <Provider store={createStore('employee')}>
-        <LockerPage />
-      </Provider>
-    );
+    renderLocker('employee', [
+      { action: 'read', subject: 'Locker' },
+      { action: 'create', subject: 'Locker' },
+      { action: 'update', subject: 'Locker' },
+      { action: 'delete', subject: 'Locker' },
+    ]);
 
     expect(
       await screen.findByText('No encrypted documents yet')
@@ -139,5 +149,15 @@ describe('LockerPage', () => {
     expect(
       screen.getByText('Please confirm the encryption password')
     ).toBeInTheDocument();
+  });
+
+  it('blocks access when user has no Locker permissions', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderLocker('hr', []);
+
+    expect(
+      screen.getByText('You do not have permission to view DigiLocker.')
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

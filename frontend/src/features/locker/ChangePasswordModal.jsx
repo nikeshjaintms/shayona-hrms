@@ -1,18 +1,23 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/utils/cn';
-import { changeLockerDocumentPassword } from './lockerApi';
+import {
+  changeLockerDocumentPassword,
+  sendLockerChangePasswordOtp,
+} from './lockerApi';
 import { changePasswordSchema } from './lockerSchema';
+import { PasswordStrengthChecklist } from './PasswordStrengthChecklist';
 
 const INITIAL_FORM = {
   currentPassword: '',
   newPassword: '',
   confirmNewPassword: '',
+  otp: '',
 };
 
 const ERROR_INPUT_CLASS =
@@ -35,6 +40,10 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
   const [isSaving, setIsSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+
+  const requiresOtp = Boolean(doc?.emailVerified);
 
   const resetAndClose = () => {
     setForm(INITIAL_FORM);
@@ -42,7 +51,26 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
     setFieldErrors({});
     setError('');
     setIsSaving(false);
+    setOtpSent(false);
+    setIsSendingOtp(false);
     onClose?.();
+  };
+
+  const handleSendOtp = async () => {
+    if (!doc) return;
+    setError('');
+    setIsSendingOtp(true);
+    try {
+      const res = await sendLockerChangePasswordOtp({ id: doc.id });
+      setOtpSent(true);
+      toast.success(
+        res.message || `OTP sent to ${doc.ownerEmailMasked || 'your email'}.`
+      );
+    } catch (err) {
+      setError(err?.message || 'Unable to send OTP.');
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
 
   const updateField = (field, value) => {
@@ -62,8 +90,12 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
     setError('');
 
     const parsed = changePasswordSchema.safeParse(form);
-    if (!parsed.success) {
-      setFieldErrors(getFieldErrors(parsed.error));
+    const nextErrors = parsed.success ? {} : getFieldErrors(parsed.error);
+    if (requiresOtp && !/^[A-Za-z0-9]{6}$/.test(String(form.otp || '').trim())) {
+      nextErrors.otp = 'Enter the 6-character code sent to your email.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
 
@@ -74,11 +106,15 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
         id: doc.id,
         currentPassword: parsed.data.currentPassword,
         newPassword: parsed.data.newPassword,
+        otp: parsed.data.otp,
       });
       toast.success(`Password rotated for "${doc.title}".`);
       onSuccess?.();
       resetAndClose();
     } catch (err) {
+      if (err?.status === 401 || /incorrect password/i.test(err?.message || '')) {
+        setForm((prev) => ({ ...prev, currentPassword: '' }));
+      }
       setError(err?.message || 'Unable to change document password.');
     } finally {
       setIsSaving(false);
@@ -185,7 +221,7 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
             value={form.newPassword}
             aria-invalid={Boolean(fieldErrors.newPassword)}
             onChange={(e) => updateField('newPassword', e.target.value)}
-            placeholder="Min 8 characters"
+            placeholder="Min 12 strong characters"
             className={fieldErrors.newPassword ? ERROR_INPUT_CLASS : ''}
           />
           {fieldErrors.newPassword && (
@@ -218,6 +254,78 @@ export function ChangePasswordModal({ open, doc, onClose, onSuccess }) {
             </p>
           )}
         </div>
+
+        <PasswordStrengthChecklist password={form.newPassword} />
+
+        {requiresOtp && (
+          <div className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <Mail className="h-3.5 w-3.5 text-primary" />
+                <span>
+                  Email OTP ({doc?.ownerEmailMasked || 'verified email'})
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSendOtp}
+                disabled={isSendingOtp}
+                className="h-7 text-xs"
+              >
+                {isSendingOtp
+                  ? 'Sending...'
+                  : otpSent
+                    ? 'Resend OTP'
+                    : 'Send OTP'}
+              </Button>
+            </div>
+            <Input
+              id="locker-change-pass-otp"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={6}
+              value={form.otp}
+              aria-invalid={Boolean(fieldErrors.otp)}
+              onPaste={(e) => e.preventDefault()}
+              onCopy={(e) => e.preventDefault()}
+              onCut={(e) => e.preventDefault()}
+              onDrop={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (
+                  (e.ctrlKey || e.metaKey) &&
+                  ['v', 'c', 'x'].includes(e.key.toLowerCase())
+                ) {
+                  e.preventDefault();
+                }
+              }}
+              onChange={(e) =>
+                updateField(
+                  'otp',
+                  e.target.value
+                    .replace(/[^A-Za-z0-9]/g, '')
+                    .toUpperCase()
+                    .slice(0, 6)
+                )
+              }
+              placeholder="6-char code"
+              className={cn(
+                'font-mono uppercase tracking-widest select-none',
+                fieldErrors.otp && ERROR_INPUT_CLASS
+              )}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Type the code manually (copy/paste is disabled).
+            </p>
+            {fieldErrors.otp && (
+              <p role="alert" className="text-xs text-brand-magenta">
+                {fieldErrors.otp}
+              </p>
+            )}
+          </div>
+        )}
       </form>
     </Modal>
   );

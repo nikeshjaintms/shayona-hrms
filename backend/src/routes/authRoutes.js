@@ -13,6 +13,7 @@ const router = express.Router();
 router.post("/login", loginLimiter, validateLoginPayload, authController.login);
 router.post("/logout", authController.logout);
 router.get("/me", requireAuth, authController.me);
+router.get("/permissions", requireAuth, authController.getPermissions);
 router.get("/profile", requireAuth, authController.getProfile);
 router.patch(
   "/profile",

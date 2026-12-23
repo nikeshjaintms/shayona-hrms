@@ -5,8 +5,12 @@ export const ROUTES = {
   DEPARTMENTS: 'departments',
   DESIGNATIONS: 'designations',
   ATTENDANCE: 'attendance',
+  MY_ATTENDANCE: 'my-attendance',
   SALARY: 'salary',
   LOCKER: 'locker',
+  USERS: 'users',
+  ROLES_PERMISSIONS: 'roles-permissions',
+  PERMISSIONS: 'permissions',
   PROFILE: 'profile',
 };
 
@@ -17,8 +21,12 @@ export const ROUTE_PATHS = {
   [ROUTES.DEPARTMENTS]: '/departments',
   [ROUTES.DESIGNATIONS]: '/designations',
   [ROUTES.ATTENDANCE]: '/attendance',
+  [ROUTES.MY_ATTENDANCE]: '/my-attendance',
   [ROUTES.SALARY]: '/salary',
   [ROUTES.LOCKER]: '/locker',
+  [ROUTES.USERS]: '/users',
+  [ROUTES.ROLES_PERMISSIONS]: '/roles-permissions',
+  [ROUTES.PERMISSIONS]: '/permissions',
   [ROUTES.PROFILE]: '/profile',
 };
 

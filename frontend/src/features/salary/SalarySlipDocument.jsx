@@ -64,7 +64,7 @@ export function SalarySlipDocument({ slip }) {
   ];
 
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm sm:p-8 print:border-slate-300 print:shadow-none">
+    <article className="overflow-hidden rounded-xl border border-slate-300 bg-white p-4 text-slate-900 shadow-sm sm:p-8 print:border-slate-300 print:shadow-none">
       <div className="space-y-5">
         {/* Centered Header */}
         <header className="space-y-1 text-center">

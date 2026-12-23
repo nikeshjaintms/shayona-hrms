@@ -166,9 +166,9 @@ export function ContractorTable({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#f8fcfe] p-4 sm:px-6">
           <form
             onSubmit={onSearchSubmit}
-            className="flex flex-1 items-center gap-2 sm:max-w-sm"
+            className="flex w-full min-w-0 items-center gap-2 sm:max-w-sm sm:flex-1"
           >
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <label htmlFor="contractor-table-search" className="sr-only">
                 Search contractors
               </label>

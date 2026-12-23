@@ -50,6 +50,7 @@ export function DeleteDocumentModal({ open, doc, onClose, onSuccess }) {
       onSuccess?.();
       resetAndClose();
     } catch (err) {
+      setPassword('');
       setError(err?.message || 'Invalid password or unable to delete document.');
     } finally {
       setIsDeleting(false);

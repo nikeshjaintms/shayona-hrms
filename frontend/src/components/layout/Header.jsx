@@ -34,8 +34,8 @@ export function Header({
     : formatRoleLabel(user?.role);
 
   return (
-    <header className="sticky top-[3px] z-25 flex h-[68px] items-center justify-between gap-4 border-b border-border bg-card/90 px-4 backdrop-blur-md lg:px-6">
-      <div className="flex min-w-0 items-center gap-3.5">
+    <header className="sticky top-[3px] z-25 flex h-[64px] items-center justify-between gap-2 border-b border-border bg-card/90 px-3 backdrop-blur-md sm:h-[68px] sm:gap-4 sm:px-4 lg:px-6">
+      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
         <Button
           type="button"
           variant="outline"
@@ -81,7 +81,7 @@ export function Header({
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <div className="relative hidden md:block">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-primary" />
           <Input

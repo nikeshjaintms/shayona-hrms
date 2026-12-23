@@ -2,8 +2,10 @@ const {
   app,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
+  grantUserPermissions,
   initTestDb,
   request
 } = require("./testHelper");
@@ -13,6 +15,15 @@ describe("Departments Module (/api/departments)", () => {
 
   beforeAll(async () => {
     await initTestDb();
+    await clearRbacTables();
+    await grantUserPermissions(
+      "admin",
+      [
+        { action: "manage", subject: "Department" },
+        { action: "manage", subject: "Employee" }
+      ],
+      "dept_manager_test"
+    );
     agent = await createAuthedAgent();
   });
 
@@ -21,6 +32,7 @@ describe("Departments Module (/api/departments)", () => {
   });
 
   afterAll(async () => {
+    await clearRbacTables();
     await closeTestDb();
   });
 
@@ -142,5 +154,94 @@ describe("Departments Module (/api/departments)", () => {
       active: 1,
       totalAssigned: 0
     });
+  });
+
+  it("enforces granular CASL permissions on Department Master endpoints", async () => {
+    const empAgent = await createAuthedAgent("employee");
+    const hrAgent = await createAuthedAgent("hr");
+
+    // Create a department and employee using admin (who has manage Department)
+    const deptRes = await agent.post("/api/departments").send({
+      DepartmentCode: "DEP-900",
+      DepartmentName: "CASL Test Dept",
+      status: "Active"
+    });
+    expect(deptRes.status).toBe(201);
+    const deptId = deptRes.body.department.id;
+
+    const empRes = await agent
+      .post("/api/employees")
+      .send(buildValidEmployee());
+    expect(empRes.status).toBe(201);
+    const empId = empRes.body.employee.id;
+
+    // Employee has NO CASL permissions -> 403 even for GET
+    expect((await empAgent.get("/api/departments")).status).toBe(403);
+    expect((await empAgent.get(`/api/departments/${deptId}`)).status).toBe(403);
+    expect((await empAgent.post("/api/departments").send({})).status).toBe(403);
+
+    // Grant HR only read Department -> GET succeeds, writes/assign return 403
+    await grantUserPermissions(
+      "hr",
+      [{ action: "read", subject: "Department" }],
+      "dept_reader_test"
+    );
+    expect((await hrAgent.get("/api/departments")).status).toBe(200);
+    expect((await hrAgent.get(`/api/departments/${deptId}`)).status).toBe(200);
+    expect(
+      (await hrAgent.get(`/api/departments/${deptId}/employees`)).status
+    ).toBe(200);
+    expect(
+      (
+        await hrAgent.post("/api/departments").send({
+          DepartmentCode: "DEP-901",
+          DepartmentName: "Blocked",
+          status: "Active"
+        })
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await hrAgent.put(`/api/departments/${deptId}`).send({
+          DepartmentCode: "DEP-900",
+          DepartmentName: "Blocked",
+          status: "Active"
+        })
+      ).status
+    ).toBe(403);
+    expect((await hrAgent.delete(`/api/departments/${deptId}`)).status).toBe(
+      403
+    );
+    expect(
+      (
+        await hrAgent
+          .post(`/api/departments/${deptId}/employees`)
+          .send({ employeeIds: [empId] })
+      ).status
+    ).toBe(403);
+
+    // Grant Employee assign Department -> can assign/remove employees, still cannot delete department
+    await grantUserPermissions(
+      "employee",
+      [
+        { action: "read", subject: "Department" },
+        { action: "assign", subject: "Department" }
+      ],
+      "dept_assigner_test"
+    );
+    expect(
+      (
+        await empAgent
+          .post(`/api/departments/${deptId}/employees`)
+          .send({ employeeIds: [empId] })
+      ).status
+    ).toBe(200);
+    expect(
+      (await empAgent.delete(`/api/departments/${deptId}/employees/${empId}`))
+        .status
+    ).toBe(200);
+    expect((await empAgent.delete(`/api/departments/${deptId}`)).status).toBe(
+      403
+    );
   });
 });

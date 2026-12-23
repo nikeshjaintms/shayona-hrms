@@ -55,6 +55,9 @@ export const baseApi = createApi({
     'Designation',
     'Salary',
     'Locker',
+    'Rbac',
+    'User',
+    'Dashboard',
   ],
   endpoints: () => ({}),
 });

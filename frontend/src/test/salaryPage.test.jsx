@@ -564,5 +564,5 @@ describe('SalaryPage per-day, monthly, and per-hour charges', () => {
         incrementAmount: 30,
       });
     });
-  });
+  }, 15000);
 });

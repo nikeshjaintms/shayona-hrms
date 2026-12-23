@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
 import {
   Download,
   Edit3,
@@ -13,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ACTIONS, SUBJECTS, useAbility } from '@/ability';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,10 +38,12 @@ import {
 } from './lockerSchema';
 
 export function LockerPage() {
-  const user = useSelector((state) => state.auth.user);
-  const canVerifyChain = ['admin', 'hr'].includes(
-    String(user?.role || '').toLowerCase()
-  );
+  const ability = useAbility();
+  const canRead = ability.can(ACTIONS.READ, SUBJECTS.LOCKER);
+  const canCreate = ability.can(ACTIONS.CREATE, SUBJECTS.LOCKER);
+  const canUpdate = ability.can(ACTIONS.UPDATE, SUBJECTS.LOCKER);
+  const canDelete = ability.can(ACTIONS.DELETE, SUBJECTS.LOCKER);
+  const canVerifyChain = ability.can(ACTIONS.VERIFY, SUBJECTS.LOCKER);
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
@@ -64,11 +66,14 @@ export function LockerPage() {
     isFetching,
     error,
     refetch,
-  } = useGetLockerDocumentsQuery({
-    search: debouncedSearch,
-    page,
-    limit: pageSize,
-  });
+  } = useGetLockerDocumentsQuery(
+    {
+      search: debouncedSearch,
+      page,
+      limit: pageSize,
+    },
+    { skip: !canRead }
+  );
 
   const [uploadDocument, { isLoading: isUploading }] =
     useUploadLockerDocumentMutation();
@@ -121,6 +126,7 @@ export function LockerPage() {
           <p className="font-semibold text-foreground">{doc.title}</p>
           <p className="text-xs text-muted-foreground">
             {doc.originalFilename}
+            {doc.ownerEmailMasked ? ` · ${doc.ownerEmailMasked}` : ''}
           </p>
         </div>
       ),
@@ -171,26 +177,30 @@ export function LockerPage() {
           >
             <Download className="h-4 w-4" />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title="Edit Details"
-            aria-label={`Edit ${doc.title}`}
-            onClick={() => setEditingDoc(doc)}
-          >
-            <Edit3 className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title="Change Password"
-            aria-label={`Change password for ${doc.title}`}
-            onClick={() => setPasswordDoc(doc)}
-          >
-            <KeyRound className="h-4 w-4" />
-          </Button>
+          {canUpdate && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title="Edit Details"
+                aria-label={`Edit ${doc.title}`}
+                onClick={() => setEditingDoc(doc)}
+              >
+                <Edit3 className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                title="Change Password"
+                aria-label={`Change password for ${doc.title}`}
+                onClick={() => setPasswordDoc(doc)}
+              >
+                <KeyRound className="h-4 w-4" />
+              </Button>
+            </>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -201,17 +211,19 @@ export function LockerPage() {
           >
             <History className="h-4 w-4" />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            title="Delete Document"
-            aria-label={`Delete ${doc.title}`}
-            className="text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
-            onClick={() => setDeleteDoc(doc)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          {canDelete && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              title="Delete Document"
+              aria-label={`Delete ${doc.title}`}
+              className="text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
+              onClick={() => setDeleteDoc(doc)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       ),
     },
@@ -235,10 +247,19 @@ export function LockerPage() {
     }
   };
 
+  if (!canRead) {
+    return (
+      <AlertBanner
+        type="error"
+        message="You do not have permission to view DigiLocker."
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <FolderLock className="h-5 w-5" />
@@ -266,10 +287,12 @@ export function LockerPage() {
               {isVerifying ? 'Verifying...' : 'Verify Audit Chain'}
             </Button>
           )}
-          <Button type="button" onClick={() => setUploadOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Upload Document
-          </Button>
+          {canCreate && (
+            <Button type="button" onClick={() => setUploadOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Upload Document
+            </Button>
+          )}
         </div>
       </div>
 

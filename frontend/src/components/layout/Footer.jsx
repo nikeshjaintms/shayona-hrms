@@ -6,7 +6,7 @@ export function Footer({ apiStatus }) {
   const isConnected = apiStatus === 'connected';
 
   return (
-    <footer className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-t border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+    <footer className="flex min-h-[52px] flex-col items-start justify-between gap-2 border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:gap-3 sm:py-2.5 sm:text-[13px] lg:px-6">
       <div className="flex items-center gap-2.5">
         <span className="inline-flex items-center gap-1" aria-hidden="true">
           <span className="h-[7px] w-[7px] rounded-full bg-brand-cyan" />

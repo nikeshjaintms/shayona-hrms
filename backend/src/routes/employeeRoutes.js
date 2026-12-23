@@ -1,6 +1,8 @@
 const express = require("express");
+const { ACTIONS, SUBJECTS } = require("../ability/abilityConstants");
 const employeeController = require("../controllers/employeeController");
-const { requireAuth, requireRole } = require("../middlewares/authMiddleware");
+const { authorize } = require("../middlewares/abilityMiddleware");
+const { requireAuth } = require("../middlewares/authMiddleware");
 const {
   handleEmployeePhotoUpload,
   handleEmployeeWorkbookUpload
@@ -12,47 +14,62 @@ const {
 } = require("../middlewares/validateMiddleware");
 
 const router = express.Router();
-const requireAdminOrHr = requireRole("admin", "hr");
+
+const canReadEmployee = authorize(ACTIONS.READ, SUBJECTS.EMPLOYEE);
+const canCreateEmployee = authorize(ACTIONS.CREATE, SUBJECTS.EMPLOYEE);
+const canUpdateEmployee = authorize(ACTIONS.UPDATE, SUBJECTS.EMPLOYEE);
+const canDeleteEmployee = authorize(ACTIONS.DELETE, SUBJECTS.EMPLOYEE);
+const canImportEmployee = authorize(ACTIONS.IMPORT, SUBJECTS.EMPLOYEE);
+const canExportEmployee = authorize(ACTIONS.EXPORT, SUBJECTS.EMPLOYEE);
 
 router.use(requireAuth);
 
-router.get("/", employeeController.list);
-router.get("/master-options", employeeController.masterOptions);
+router.get("/", canReadEmployee, employeeController.list);
+router.get(
+  "/master-options",
+  canReadEmployee,
+  employeeController.masterOptions
+);
 router.get(
   "/template",
-  requireAdminOrHr,
+  canExportEmployee,
   employeeController.downloadTemplateWorkbook
 );
 router.post(
   "/",
-  requireAdminOrHr,
+  canCreateEmployee,
   handleEmployeePhotoUpload,
   validateEmployeeBody,
   employeeController.create
 );
 router.post(
   "/bulk-delete",
-  requireAdminOrHr,
+  canDeleteEmployee,
   validateBulkDeleteBody,
   employeeController.bulkDelete
 );
-router.post("/import", requireAdminOrHr, employeeController.importCsv);
+router.post("/import", canImportEmployee, employeeController.importCsv);
 router.post(
   "/import-workbook",
-  requireAdminOrHr,
+  canImportEmployee,
   handleEmployeeWorkbookUpload,
   employeeController.importWorkbook
 );
 router.post(
   "/import-errors-workbook",
-  requireAdminOrHr,
+  canImportEmployee,
   employeeController.downloadImportErrorsWorkbook
 );
 
-router.get("/:id", validatePositiveIntParam("id"), employeeController.getById);
+router.get(
+  "/:id",
+  canReadEmployee,
+  validatePositiveIntParam("id"),
+  employeeController.getById
+);
 router.put(
   "/:id",
-  requireAdminOrHr,
+  canUpdateEmployee,
   validatePositiveIntParam("id"),
   handleEmployeePhotoUpload,
   validateEmployeeBody,
@@ -60,7 +77,7 @@ router.put(
 );
 router.delete(
   "/:id",
-  requireAdminOrHr,
+  canDeleteEmployee,
   validatePositiveIntParam("id"),
   employeeController.remove
 );

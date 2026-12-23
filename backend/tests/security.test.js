@@ -6,15 +6,18 @@ const {
   buildValidContractor,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
   initTestDb,
-  request
+  request,
+  seedStandardTestRbac
 } = require("./testHelper");
 
 describe("Phase 1 Security Controls (Helmet, Rate Limit, CORS, Roles, Seeding)", () => {
   beforeAll(async () => {
     await initTestDb();
+    await seedStandardTestRbac();
   });
 
   beforeEach(async () => {
@@ -25,6 +28,7 @@ describe("Phase 1 Security Controls (Helmet, Rate Limit, CORS, Roles, Seeding)",
   afterAll(async () => {
     resetRateLimiters();
     await clearDomainTables();
+    await clearRbacTables();
     await closeTestDb();
   });
 

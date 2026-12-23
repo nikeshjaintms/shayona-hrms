@@ -64,6 +64,16 @@ export async function downloadPeriodicAttendanceReportFile({
 
 export const attendanceApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getMyAttendance: builder.query({
+      query: ({ month } = {}) => {
+        const params = new URLSearchParams();
+        if (month) params.set("month", month);
+        const qs = params.toString();
+        return `/api/attendance/me${qs ? `?${qs}` : ""}`;
+      },
+      providesTags: ["Attendance"],
+    }),
+
     getAttendance: builder.query({
       query: ({ date, search, page, limit }) => {
         const params = new URLSearchParams({
@@ -149,6 +159,7 @@ export const attendanceApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetMyAttendanceQuery,
   useGetAttendanceQuery,
   useGetAttendancePunchesQuery,
   useImportAttendanceWorkbookMutation,

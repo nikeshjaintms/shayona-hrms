@@ -274,6 +274,7 @@ async function authenticateCredentials(email, password) {
 
 module.exports = {
   toPublicUser,
+  findLinkedEmployee,
   seedDefaultUsers,
   authenticateCredentials,
   getProfile,

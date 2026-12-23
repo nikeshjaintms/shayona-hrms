@@ -38,7 +38,7 @@ export function AppLayout({
 
       <div
         className={cn(
-          'flex min-h-screen flex-1 flex-col pt-[3px] transition-[margin-left] duration-200',
+          'flex min-h-screen min-w-0 flex-1 flex-col pt-[3px] transition-[margin-left] duration-200',
           isCollapsed ? 'lg:ml-[82px]' : 'lg:ml-[264px]'
         )}
       >
@@ -53,7 +53,7 @@ export function AppLayout({
           isLoggingOut={isLoggingOut}
         />
 
-        <main className="flex flex-1 flex-col p-4 sm:p-6 lg:p-7">
+        <main className="flex w-full min-w-0 flex-1 flex-col p-3.5 sm:p-6 lg:p-7">
           {children}
         </main>
 

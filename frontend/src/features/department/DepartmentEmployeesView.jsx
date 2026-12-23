@@ -1,6 +1,10 @@
 import { AssignedEmployeesView } from '@/components/shared/AssignedEmployeesView';
 
-export function DepartmentEmployeesView({ department, ...rest }) {
+export function DepartmentEmployeesView({
+  department,
+  canAssign = false,
+  ...rest
+}) {
   return (
     <AssignedEmployeesView
       entityName={department.DepartmentName}
@@ -11,7 +15,13 @@ export function DepartmentEmployeesView({ department, ...rest }) {
       secondaryColumnHeader="Designation"
       renderSecondaryColumn={(emp) => emp.designationName || '—'}
       selectId="department-emp-page-size"
-      emptyText='No employees assigned to this department yet. Click "Assign Existing Employees".'
+      canAssign={canAssign}
+      canRemove={canAssign}
+      emptyText={
+        canAssign
+          ? 'No employees assigned to this department yet. Click "Assign Existing Employees".'
+          : 'No employees assigned to this department yet.'
+      }
       {...rest}
     />
   );

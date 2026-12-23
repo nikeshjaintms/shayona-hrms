@@ -1,10 +1,21 @@
 import { useRef, useState } from 'react';
-import { Eye, EyeOff, FileUp, Lock, ShieldAlert } from 'lucide-react';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  FileUp,
+  Lock,
+  Mail,
+  ShieldAlert,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/utils/cn';
+import { sendLockerUploadOtp, verifyLockerUploadOtp } from './lockerApi';
+import { PasswordStrengthChecklist } from './PasswordStrengthChecklist';
 import {
   ALLOWED_LOCKER_EXTENSIONS,
   ALLOWED_LOCKER_MIME_TYPES,
@@ -15,6 +26,7 @@ import {
 
 const INITIAL_FORM = {
   title: '',
+  ownerEmail: '',
   password: '',
   confirmPassword: '',
   passwordHint: '',
@@ -42,18 +54,44 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
 
+  const [otpInput, setOtpInput] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [verificationToken, setVerificationToken] = useState('');
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+
+  const isEmailVerified =
+    Boolean(verificationToken) &&
+    verifiedEmail === form.ownerEmail.trim().toLowerCase();
+
   const resetAndClose = () => {
     setForm(INITIAL_FORM);
     setSelectedFile(null);
     setShowPassword(false);
     setFieldErrors({});
     setServerError('');
+    setOtpInput('');
+    setOtpSent(false);
+    setIsSendingOtp(false);
+    setIsVerifyingOtp(false);
+    setVerificationToken('');
+    setVerifiedEmail('');
     if (fileInputRef.current) fileInputRef.current.value = '';
     onClose?.();
   };
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    if (field === 'ownerEmail') {
+      const cleanNext = String(value || '').trim().toLowerCase();
+      if (cleanNext !== verifiedEmail) {
+        setVerificationToken('');
+        setVerifiedEmail('');
+        setOtpSent(false);
+        setOtpInput('');
+      }
+    }
     setFieldErrors((prev) => {
       if (!prev[field]) return prev;
       const next = { ...prev };
@@ -61,6 +99,67 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
       return next;
     });
     setServerError('');
+  };
+
+  const handleSendOtp = async () => {
+    setServerError('');
+    const cleanEmail = form.ownerEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        ownerEmail: 'Enter a valid email address first.',
+      }));
+      return;
+    }
+
+    setIsSendingOtp(true);
+    try {
+      const res = await sendLockerUploadOtp({ email: cleanEmail });
+      setOtpSent(true);
+      toast.success(res.message || `OTP sent to ${cleanEmail}`);
+    } catch (err) {
+      setServerError(err?.message || 'Unable to send OTP.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setServerError('');
+    const cleanEmail = form.ownerEmail.trim().toLowerCase();
+    const cleanOtp = otpInput.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(cleanOtp)) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        otp: 'Enter the 6-character code sent to your email.',
+      }));
+      return;
+    }
+
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.otp;
+      return next;
+    });
+
+    setIsVerifyingOtp(true);
+    try {
+      const res = await verifyLockerUploadOtp({
+        email: cleanEmail,
+        otp: cleanOtp,
+      });
+      setVerificationToken(res.emailVerificationToken);
+      setVerifiedEmail(cleanEmail);
+      setOtpInput('');
+      toast.success('Email verified with OTP.');
+    } catch (err) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        otp: err?.message || 'Invalid OTP.',
+      }));
+    } finally {
+      setIsVerifyingOtp(false);
+    }
   };
 
   const handleFileChange = (e) => {
@@ -115,6 +214,10 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
     if (!selectedFile) {
       nextErrors.file = 'Please select a document file to encrypt and upload.';
     }
+    if (!nextErrors.ownerEmail && !isEmailVerified) {
+      nextErrors.ownerEmail =
+        'Please verify your email address using OTP before uploading.';
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
@@ -125,6 +228,8 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
 
     const formData = new FormData();
     formData.append('title', parsed.data.title);
+    formData.append('ownerEmail', parsed.data.ownerEmail);
+    formData.append('emailVerificationToken', verificationToken);
     formData.append('password', parsed.data.password);
     formData.append('passwordHint', parsed.data.passwordHint || '');
     formData.append('document', selectedFile);
@@ -259,6 +364,115 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
 
           <div className="space-y-1.5 sm:col-span-2">
             <label
+              htmlFor="locker-owner-email"
+              className="text-xs font-semibold text-foreground"
+            >
+              Recovery Email ID <span className="text-brand-magenta">*</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full min-w-0 sm:min-w-[200px] sm:flex-1">
+                <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="locker-owner-email"
+                  type="email"
+                  autoComplete="off"
+                  value={form.ownerEmail}
+                  aria-invalid={Boolean(fieldErrors.ownerEmail)}
+                  onChange={(e) => updateField('ownerEmail', e.target.value)}
+                  placeholder="name@example.com"
+                  className={cn(
+                    'pl-9',
+                    fieldErrors.ownerEmail && ERROR_INPUT_CLASS
+                  )}
+                />
+              </div>
+              {isEmailVerified ? (
+                <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-secondary/30 bg-secondary/10 px-3 text-xs font-semibold text-secondary">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Verified
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleSendOtp}
+                  disabled={isSendingOtp}
+                  className="h-9 shrink-0"
+                >
+                  {isSendingOtp
+                    ? 'Sending...'
+                    : otpSent
+                      ? 'Resend OTP'
+                      : 'Send OTP'}
+                </Button>
+              )}
+            </div>
+            {fieldErrors.ownerEmail && (
+              <p role="alert" className="text-xs text-brand-magenta">
+                {fieldErrors.ownerEmail}
+              </p>
+            )}
+
+            {otpSent && !isEmailVerified && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
+                <Input
+                  id="locker-email-otp"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={6}
+                  value={otpInput}
+                  onPaste={(e) => e.preventDefault()}
+                  onCopy={(e) => e.preventDefault()}
+                  onCut={(e) => e.preventDefault()}
+                  onDrop={(e) => e.preventDefault()}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.ctrlKey || e.metaKey) &&
+                      ['v', 'c', 'x'].includes(e.key.toLowerCase())
+                    ) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) =>
+                    setOtpInput(
+                      e.target.value
+                        .replace(/[^A-Za-z0-9]/g, '')
+                        .toUpperCase()
+                        .slice(0, 6)
+                    )
+                  }
+                  placeholder="6-char code"
+                  aria-label="Email verification OTP"
+                  className={cn(
+                    'h-8 w-44 font-mono uppercase tracking-widest select-none',
+                    fieldErrors.otp && ERROR_INPUT_CLASS
+                  )}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleVerifyOtp}
+                  disabled={isVerifyingOtp}
+                  className="h-8 text-xs"
+                >
+                  {isVerifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                </Button>
+                <p className="w-full text-[11px] text-muted-foreground">
+                  Type the code manually (copy/paste is disabled).
+                </p>
+                {fieldErrors.otp && (
+                  <p role="alert" className="w-full text-xs text-brand-magenta">
+                    {fieldErrors.otp}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <label
               htmlFor="locker-hint"
               className="text-xs font-semibold text-foreground"
             >
@@ -296,7 +510,7 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
                 value={form.password}
                 aria-invalid={Boolean(fieldErrors.password)}
                 onChange={(e) => updateField('password', e.target.value)}
-                placeholder="Min 8 characters"
+                placeholder="Min 12 strong characters"
                 className={cn('pr-9', fieldErrors.password && ERROR_INPUT_CLASS)}
               />
               <button
@@ -341,6 +555,10 @@ export function UploadDocumentModal({ open, isUploading, onClose, onSubmit }) {
                 {fieldErrors.confirmPassword}
               </p>
             )}
+          </div>
+
+          <div className="sm:col-span-2">
+            <PasswordStrengthChecklist password={form.password} />
           </div>
         </div>
 

@@ -3,6 +3,7 @@ const ExcelJS = require("exceljs");
 const { AppError } = require("../utils/AppError");
 const { buildPaginationMeta } = require("../utils/pagination");
 const { parseCsv, parsePunchDateTime } = require("../utils/attendanceCsv");
+const authService = require("./authService");
 
 const IDENTIFIER_COLUMNS = {
   employeeCode: "employee_code",
@@ -1212,6 +1213,131 @@ async function getPeriodicAttendanceReportData({
   };
 }
 
+function resolveMonthRange(monthParam) {
+  const now = new Date();
+  const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const cleanMonth = String(monthParam || defaultMonth).trim();
+  const match = cleanMonth.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+  if (!match) {
+    throw new AppError("Month must be in YYYY-MM format", 400);
+  }
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]);
+  const lastDay = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
+  const fromDate = `${cleanMonth}-01`;
+  const toDate = `${cleanMonth}-${String(lastDay).padStart(2, "0")}`;
+  return { month: cleanMonth, fromDate, toDate };
+}
+
+async function getMyAttendance({ user, month }) {
+  const { month: cleanMonth, fromDate, toDate } = resolveMonthRange(month);
+  const employee = await authService.findLinkedEmployee(user);
+
+  const emptySummary = {
+    daysPresent: 0,
+    totalPunches: 0,
+    singlePunchDays: 0,
+    totalMinutes: 0,
+    totalWorkHours: "00:00"
+  };
+
+  if (!employee) {
+    return {
+      linked: false,
+      employee: null,
+      month: cleanMonth,
+      fromDate,
+      toDate,
+      rows: [],
+      summary: emptySummary
+    };
+  }
+
+  const pool = getPool();
+  const queryEnd = nextIsoDate(toDate);
+  const [punchRows] = await pool.query(
+    `SELECT id,
+            DATE_FORMAT(punch_at, '%Y-%m-%d') AS punch_date,
+            DATE_FORMAT(punch_at, '%H:%i:%s') AS punch_time,
+            source,
+            UNIX_TIMESTAMP(punch_at) * 1000 AS epoch_ms
+     FROM attendance_punches
+     WHERE employee_id = ?
+       AND punch_at >= ?
+       AND punch_at < ?
+     ORDER BY punch_at ASC, id ASC`,
+    [Number(employee.id), `${fromDate} 00:00:00`, `${queryEnd} 00:00:00`]
+  );
+
+  const dateMap = new Map();
+  for (const row of punchRows) {
+    const key = row.punch_date;
+    if (!dateMap.has(key)) dateMap.set(key, []);
+    dateMap.get(key).push({
+      id: String(row.id),
+      date: row.punch_date,
+      time: row.punch_time,
+      source: row.source || "manual",
+      epochMs: Number(row.epoch_ms || 0)
+    });
+  }
+
+  const dates = [...dateMap.keys()].sort((a, b) => b.localeCompare(a));
+  let totalMinutes = 0;
+  let totalPunches = 0;
+  let singlePunchDays = 0;
+
+  const rows = dates.map((dateIso) => {
+    const punches = dateMap.get(dateIso);
+    let dayMinutes = 0;
+    for (let i = 0; i + 1 < punches.length; i += 2) {
+      const diffMs = punches[i + 1].epochMs - punches[i].epochMs;
+      if (diffMs > 0) {
+        dayMinutes += Math.floor(diffMs / 60000);
+      }
+    }
+
+    const isSinglePunch = punches.length % 2 === 1;
+    totalMinutes += dayMinutes;
+    totalPunches += punches.length;
+    if (isSinglePunch) singlePunchDays += 1;
+
+    return {
+      date: dateIso,
+      firstPunch: punches[0]?.time || "",
+      lastPunch: punches.length >= 2 ? punches[punches.length - 1].time : "",
+      punchCount: punches.length,
+      punches: punches.map(({ id, time, source }) => ({ id, time, source })),
+      workedMinutes: dayMinutes,
+      workHours: formatColonDuration(dayMinutes),
+      status: isSinglePunch ? "Single Punch" : "Present"
+    };
+  });
+
+  return {
+    linked: true,
+    employee: {
+      id: employee.id,
+      employeeCode: employee.employeeCode,
+      name: employee.name,
+      departmentName: employee.departmentName,
+      designationName: employee.designationName,
+      shift1: employee.shift1
+    },
+    month: cleanMonth,
+    fromDate,
+    toDate,
+    rows,
+    summary: {
+      daysPresent: rows.length,
+      totalPunches,
+      singlePunchDays,
+      totalMinutes,
+      totalWorkHours: formatColonDuration(totalMinutes)
+    }
+  };
+}
+
 module.exports = {
   importPunches,
   importAttendanceWorkbook,
@@ -1222,6 +1348,7 @@ module.exports = {
   deleteAttendancePunchPair,
   deleteAttendancePunches,
   listAttendance,
+  getMyAttendance,
   createAttendanceWorkbook,
   getPeriodicAttendanceReportData
 };

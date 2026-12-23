@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { DataTable, DataTablePagination } from "@/components/ui/table";
 import { ROSTER_TABS } from "@/constants/appConstants";
 import { useGetAttendanceQuery } from "@/features/attendance/attendanceApi";
+import { DashboardAnalytics } from "@/features/dashboard/DashboardAnalytics";
 import {
   useGetEmployeesQuery,
   useUpdateEmployeeMutation,
@@ -43,11 +44,14 @@ import {
 
 export function ShiftDashboardPage({
   onOpenEmployees,
+  onNavigate,
+  user,
   canAccessAttendance = true,
+  canAccessRoster = true,
 }) {
   const [todayStr] = useState(() => toIsoDateString(new Date()));
   const [dashboardTab, setDashboardTab] = useState(() =>
-    canAccessAttendance ? "attendance" : "shifts",
+    canAccessAttendance ? "attendance" : canAccessRoster ? "shifts" : "none",
   );
   const [activeTab, setActiveTab] = useState(ROSTER_TABS.CALENDAR);
   const [attendanceDate, setAttendanceDate] = useState(todayStr);
@@ -85,7 +89,10 @@ export function ShiftDashboardPage({
     isFetching: isLoadingEmployees,
     error: employeesError,
     refetch: refetchEmployees,
-  } = useGetEmployeesQuery({ limit: 500 }, { skip: dashboardTab !== "shifts" });
+  } = useGetEmployeesQuery(
+    { limit: 500 },
+    { skip: !canAccessRoster || dashboardTab !== "shifts" },
+  );
 
   const {
     data: matrixData,
@@ -102,7 +109,12 @@ export function ShiftDashboardPage({
       page: matrixPage,
       limit: matrixPageSize,
     },
-    { skip: dashboardTab !== "shifts" || activeTab !== ROSTER_TABS.MATRIX },
+    {
+      skip:
+        !canAccessRoster ||
+        dashboardTab !== "shifts" ||
+        activeTab !== ROSTER_TABS.MATRIX,
+    },
   );
 
   const {
@@ -117,7 +129,12 @@ export function ShiftDashboardPage({
       department: departmentFilter,
       employeeId: employeeFilter,
     },
-    { skip: dashboardTab !== "shifts" || activeTab !== ROSTER_TABS.CALENDAR },
+    {
+      skip:
+        !canAccessRoster ||
+        dashboardTab !== "shifts" ||
+        activeTab !== ROSTER_TABS.CALENDAR,
+    },
   );
 
   const {
@@ -412,58 +429,64 @@ export function ShiftDashboardPage({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Overview sections"
-          className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs"
-        >
-          {canAccessAttendance && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={dashboardTab === "attendance"}
-              onClick={() => setDashboardTab("attendance")}
-              className={
-                dashboardTab === "attendance"
-                  ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
-                  : "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-              }
-            >
-              <CalendarDays className="h-3.5 w-3.5" />
-              Attendance Overview
-            </button>
-          )}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={dashboardTab === "shifts"}
-            onClick={() => setDashboardTab("shifts")}
-            className={
-              dashboardTab === "shifts"
-                ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
-                : "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-            }
-          >
-            <CalendarIcon className="h-3.5 w-3.5" />
-            Shifts & Rosters
-          </button>
-        </div>
+    <div className="space-y-6">
+      <DashboardAnalytics user={user} onNavigate={onNavigate} />
 
-        {dashboardTab === "shifts" && onOpenEmployees && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onOpenEmployees}
-            className="rounded-full"
+      {(canAccessAttendance || canAccessRoster) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Overview sections"
+            className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1 shadow-xs sm:inline-flex sm:flex-nowrap sm:rounded-full"
           >
-            <Users className="h-3.5 w-3.5" />
-            Manage Employees
-          </Button>
-        )}
-      </div>
+            {canAccessAttendance && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dashboardTab === "attendance"}
+                onClick={() => setDashboardTab("attendance")}
+                className={
+                  dashboardTab === "attendance"
+                    ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
+                    : "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                }
+              >
+                <CalendarDays className="h-3.5 w-3.5" />
+                Attendance Overview
+              </button>
+            )}
+            {canAccessRoster && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dashboardTab === "shifts"}
+                onClick={() => setDashboardTab("shifts")}
+                className={
+                  dashboardTab === "shifts"
+                    ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white shadow-xs"
+                    : "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                }
+              >
+                <CalendarIcon className="h-3.5 w-3.5" />
+                Shifts & Rosters
+              </button>
+            )}
+          </div>
+
+          {dashboardTab === "shifts" && canAccessRoster && onOpenEmployees && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onOpenEmployees}
+              className="rounded-full"
+            >
+              <Users className="h-3.5 w-3.5" />
+              Manage Employees
+            </Button>
+          )}
+        </div>
+      )}
 
       {dashboardTab === "attendance" && canAccessAttendance ? (
         <section
@@ -482,7 +505,7 @@ export function ShiftDashboardPage({
             </div>
             <label
               htmlFor="overview-attendance-date"
-              className="flex w-full max-w-[190px] flex-col gap-1 text-xs font-medium text-muted-foreground"
+              className="flex w-full flex-col gap-1 text-xs font-medium text-muted-foreground sm:max-w-[190px]"
             >
               Attendance date
               <DatePicker
@@ -588,7 +611,6 @@ export function ShiftDashboardPage({
               }
               onRetry={handleRetryAttendance}
               emptyText="No attendance records for this date."
-              getRowKey={(item) => item.employeeId}
             />
             <DataTablePagination
               page={attendancePage}
@@ -605,10 +627,10 @@ export function ShiftDashboardPage({
             />
           </section>
         </section>
-      ) : (
+      ) : dashboardTab === "shifts" && canAccessRoster ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs">
+            <div className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1 shadow-xs sm:inline-flex sm:flex-nowrap sm:rounded-full">
               <button
                 type="button"
                 onClick={() => setActiveTab(ROSTER_TABS.CALENDAR)}
@@ -713,7 +735,7 @@ export function ShiftDashboardPage({
             />
           )}
         </>
-      )}
+      ) : null}
 
       <QuickShiftModal
         open={shiftModalOpen}

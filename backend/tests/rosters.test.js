@@ -2,10 +2,12 @@ const {
   app,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
   initTestDb,
-  request
+  request,
+  seedStandardTestRbac
 } = require("./testHelper");
 
 describe("Shift Rosters Module (/api/rosters)", () => {
@@ -13,6 +15,7 @@ describe("Shift Rosters Module (/api/rosters)", () => {
 
   beforeAll(async () => {
     await initTestDb();
+    await seedStandardTestRbac();
     agent = await createAuthedAgent();
   });
 
@@ -21,6 +24,7 @@ describe("Shift Rosters Module (/api/rosters)", () => {
   });
 
   afterAll(async () => {
+    await clearRbacTables();
     await closeTestDb();
   });
 

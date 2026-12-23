@@ -1,4 +1,5 @@
 const UserModel = require("../models/UserModel");
+const abilityService = require("../services/abilityService");
 const authService = require("../services/authService");
 const { asyncHandler } = require("../utils/asyncHandler");
 const {
@@ -19,12 +20,16 @@ const login = asyncHandler(async (req, res) => {
     ...publicUser,
     tokenVersion: storedUser?.tokenVersion || 0
   });
+  const { roles, rules } =
+    await abilityService.getUserAbilityPayload(publicUser);
 
   res.cookie(AUTH_COOKIE_NAME, token, getSessionCookieOptions());
 
   return sendSuccess(res, {
     message: "Login successful",
-    user: publicUser
+    user: publicUser,
+    roles,
+    rules
   });
 });
 
@@ -41,9 +46,16 @@ function logout(req, res) {
   });
 }
 
-function me(req, res) {
-  return sendSuccess(res, { user: req.user });
-}
+const me = asyncHandler(async (req, res) => {
+  const { roles, rules } = await abilityService.getUserAbilityPayload(req.user);
+  return sendSuccess(res, { user: req.user, roles, rules });
+});
+
+const getPermissions = asyncHandler(async (req, res) => {
+  const { roles, permissions, rules } =
+    await abilityService.getUserAbilityPayload(req.user);
+  return sendSuccess(res, { roles, permissions, rules });
+});
 
 const getProfile = asyncHandler(async (req, res) => {
   const profile = await authService.getProfile(req.user.id);
@@ -81,6 +93,7 @@ module.exports = {
   login,
   logout,
   me,
+  getPermissions,
   getProfile,
   updateProfile,
   changePassword

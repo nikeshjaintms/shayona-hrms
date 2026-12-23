@@ -95,6 +95,76 @@ export async function unlockLockerDocument({
   return { blob, filename, mimeType };
 }
 
+export async function sendLockerUploadOtp({ email }) {
+  const response = await fetch(`${API_BASE_URL}/api/locker/email/send-otp`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(json?.message || 'Unable to send OTP.');
+    err.status = response.status;
+    throw err;
+  }
+  return json;
+}
+
+export async function verifyLockerUploadOtp({ email, otp }) {
+  const response = await fetch(`${API_BASE_URL}/api/locker/email/verify-otp`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp }),
+  });
+
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(json?.message || 'Invalid OTP.');
+    err.status = response.status;
+    throw err;
+  }
+  return json;
+}
+
+export async function sendLockerChangePasswordOtp({ id }) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/locker/documents/${encodeURIComponent(id)}/change-password/send-otp`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    }
+  );
+
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(json?.message || 'Unable to send OTP.');
+    err.status = response.status;
+    throw err;
+  }
+  return json;
+}
+
+export async function resendLockerRecoveryEmail({ id }) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/locker/documents/${encodeURIComponent(id)}/send-recovery`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    }
+  );
+
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err = new Error(json?.message || 'Unable to resend recovery email.');
+    err.status = response.status;
+    throw err;
+  }
+  return json;
+}
+
 /**
  * Uses fetch directly (not baseApi) so a 401 wrong current password
  * does not log the user out of their HRMS session.
@@ -103,6 +173,7 @@ export async function changeLockerDocumentPassword({
   id,
   currentPassword,
   newPassword,
+  otp = '',
 }) {
   const response = await fetch(
     `${API_BASE_URL}/api/locker/documents/${encodeURIComponent(id)}/change-password`,
@@ -110,7 +181,7 @@ export async function changeLockerDocumentPassword({
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ currentPassword, newPassword }),
+      body: JSON.stringify({ currentPassword, newPassword, otp }),
     }
   );
 

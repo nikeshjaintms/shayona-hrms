@@ -375,11 +375,11 @@ export function SalaryPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2">
           <div
             role="tablist"
             aria-label="Salary views"
-            className="inline-flex rounded-full border border-border bg-card p-1 shadow-xs"
+            className="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-card p-1 shadow-xs sm:inline-flex sm:flex-nowrap sm:overflow-x-auto sm:rounded-full"
           >
             <button
               type="button"
@@ -388,8 +388,8 @@ export function SalaryPage() {
               onClick={() => setActiveView('structures')}
               className={
                 activeView === 'structures'
-                  ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                  ? 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white sm:px-3.5'
+                  : 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-3.5'
               }
             >
               <WalletCards className="h-3.5 w-3.5" />
@@ -402,8 +402,8 @@ export function SalaryPage() {
               onClick={() => setActiveView('calculate')}
               className={
                 activeView === 'calculate'
-                  ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                  ? 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white sm:px-3.5'
+                  : 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-3.5'
               }
             >
               <Calculator className="h-3.5 w-3.5" />
@@ -416,8 +416,8 @@ export function SalaryPage() {
               onClick={() => setActiveView('transfer')}
               className={
                 activeView === 'transfer'
-                  ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                  ? 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white sm:px-3.5'
+                  : 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-3.5'
               }
             >
               <Send className="h-3.5 w-3.5" />
@@ -430,8 +430,8 @@ export function SalaryPage() {
               onClick={() => setActiveView('bonus')}
               className={
                 activeView === 'bonus'
-                  ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                  ? 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white sm:px-3.5'
+                  : 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-3.5'
               }
             >
               <Award className="h-3.5 w-3.5" />
@@ -444,8 +444,8 @@ export function SalaryPage() {
               onClick={() => setActiveView('increment')}
               className={
                 activeView === 'increment'
-                  ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-xs font-semibold text-white'
-                  : 'inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground'
+                  ? 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white sm:px-3.5'
+                  : 'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:px-3.5'
               }
             >
               <TrendingUp className="h-3.5 w-3.5" />

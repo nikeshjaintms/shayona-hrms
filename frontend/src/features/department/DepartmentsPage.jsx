@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ACTIONS, SUBJECTS, useAbility } from '@/ability';
+import { AlertBanner } from '@/components/ui/alert-banner';
 import { confirmDialog } from '@/utils/confirmDialog';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 
@@ -24,6 +26,13 @@ import {
 } from './DepartmentSchema';
 
 export function DepartmentsPage() {
+  const ability = useAbility();
+  const canRead = ability.can(ACTIONS.READ, SUBJECTS.DEPARTMENT);
+  const canCreate = ability.can(ACTIONS.CREATE, SUBJECTS.DEPARTMENT);
+  const canUpdate = ability.can(ACTIONS.UPDATE, SUBJECTS.DEPARTMENT);
+  const canDelete = ability.can(ACTIONS.DELETE, SUBJECTS.DEPARTMENT);
+  const canAssign = ability.can(ACTIONS.ASSIGN, SUBJECTS.DEPARTMENT);
+
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
   const [page, setPage] = useState(1);
@@ -49,11 +58,14 @@ export function DepartmentsPage() {
     isFetching: isLoadingDepartments,
     error: departmentsError,
     refetch: refetchDepartments,
-  } = useGetDepartmentsQuery({
-    search: debouncedSearch,
-    page,
-    limit: pageSize,
-  });
+  } = useGetDepartmentsQuery(
+    {
+      search: debouncedSearch,
+      page,
+      limit: pageSize,
+    },
+    { skip: !canRead }
+  );
 
   const {
     data: drilldownData,
@@ -67,7 +79,7 @@ export function DepartmentsPage() {
       page: empPage,
       limit: empPageSize,
     },
-    { skip: !activeDepartmentId }
+    { skip: !canRead || !activeDepartmentId }
   );
 
   const [createDepartment, { isLoading: isCreating }] =
@@ -119,6 +131,10 @@ export function DepartmentsPage() {
   const isSaving = isCreating || isUpdating;
 
   const openAddModal = () => {
+    if (!canCreate) {
+      toast.error('You do not have permission to create departments.');
+      return;
+    }
     setEditingId(null);
     setModalInitialData({
       ...EMPTY_DEPARTMENT_FORM,
@@ -129,6 +145,10 @@ export function DepartmentsPage() {
   };
 
   const openEditModal = (department) => {
+    if (!canUpdate) {
+      toast.error('You do not have permission to update departments.');
+      return;
+    }
     setEditingId(department.id);
     setModalInitialData({ ...department });
     setModalError('');
@@ -136,6 +156,10 @@ export function DepartmentsPage() {
   };
 
   const handleSaveDepartment = async (formData) => {
+    if (editingId ? !canUpdate : !canCreate) {
+      toast.error('You do not have permission to save this department.');
+      return;
+    }
     setModalError('');
 
     try {
@@ -156,6 +180,10 @@ export function DepartmentsPage() {
   };
 
   const handleDelete = async (department) => {
+    if (!canDelete) {
+      toast.error('You do not have permission to delete departments.');
+      return;
+    }
     const ok = await confirmDialog({
       title: 'Delete Department',
       message: `Delete department "${department.DepartmentCode} - ${department.DepartmentName}"?`,
@@ -174,6 +202,10 @@ export function DepartmentsPage() {
   };
 
   const handleAssignSubmit = async (selectedIds) => {
+    if (!canAssign) {
+      toast.error('You do not have permission to assign employees.');
+      return;
+    }
     if (!activeDepartment || selectedIds.length === 0) return;
     try {
       const res = await assignEmployees({
@@ -188,6 +220,10 @@ export function DepartmentsPage() {
   };
 
   const handleRemoveAssignedEmployee = async (emp) => {
+    if (!canAssign) {
+      toast.error('You do not have permission to remove employees.');
+      return;
+    }
     if (!activeDepartment) return;
     const ok = await confirmDialog({
       title: 'Remove Employee',
@@ -210,6 +246,15 @@ export function DepartmentsPage() {
     }
   };
 
+  if (!canRead) {
+    return (
+      <AlertBanner
+        type="error"
+        message="You do not have permission to view Department Master."
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
       {activeDepartment ? (
@@ -221,6 +266,7 @@ export function DepartmentsPage() {
           pageSize={empPageSize}
           searchQuery={empSearchInput}
           isLoading={isLoadingEmployees}
+          canAssign={canAssign}
           errorMessage={
             drilldownError?.data?.message ||
             (drilldownError ? 'Failed to load department employees.' : '')
@@ -240,7 +286,13 @@ export function DepartmentsPage() {
             setEmpSearchInput('');
             setEmpPage(1);
           }}
-          onOpenAssignModal={() => setAssignModalOpen(true)}
+          onOpenAssignModal={() => {
+            if (!canAssign) {
+              toast.error('You do not have permission to assign employees.');
+              return;
+            }
+            setAssignModalOpen(true);
+          }}
           onRemoveEmployee={handleRemoveAssignedEmployee}
         />
       ) : (
@@ -251,6 +303,9 @@ export function DepartmentsPage() {
           page={page}
           pageSize={pageSize}
           isLoading={isLoadingDepartments}
+          canCreate={canCreate}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
           errorMessage={
             departmentsError?.data?.message ||
             (departmentsError ? 'Failed to load departments.' : '')

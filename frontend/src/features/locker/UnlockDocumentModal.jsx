@@ -5,7 +5,10 @@ import { AlertBanner } from '@/components/ui/alert-banner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
-import { unlockLockerDocument } from './lockerApi';
+import {
+  resendLockerRecoveryEmail,
+  unlockLockerDocument,
+} from './lockerApi';
 import {
   formatFileSize,
   isPreviewableMimeType,
@@ -21,6 +24,7 @@ export function UnlockDocumentModal({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isUnlocking, setIsUnlocking] = useState(false);
+  const [isResendingRecovery, setIsResendingRecovery] = useState(false);
   const [fieldError, setFieldError] = useState('');
   const [error, setError] = useState('');
   const [previewState, setPreviewState] = useState(null);
@@ -113,9 +117,25 @@ export function UnlockDocumentModal({
         });
       }
     } catch (err) {
+      setPassword('');
       setError(err?.message || 'Invalid password or corrupted document.');
     } finally {
       setIsUnlocking(false);
+    }
+  };
+
+  const handleResendRecovery = async () => {
+    if (!doc) return;
+    setIsResendingRecovery(true);
+    try {
+      const res = await resendLockerRecoveryEmail({ id: doc.id });
+      toast.success(
+        res.message || 'Recovery password sent to your verified email.'
+      );
+    } catch (err) {
+      setError(err?.message || 'Unable to resend recovery email.');
+    } finally {
+      setIsResendingRecovery(false);
     }
   };
 
@@ -209,6 +229,25 @@ export function UnlockDocumentModal({
             message={error}
             onDismiss={() => setError('')}
           />
+
+          {doc?.recoveryPending && doc?.emailVerified && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-foreground">
+              <span>
+                Enter the recovery password sent to{' '}
+                <strong>{doc.ownerEmailMasked}</strong>.
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResendRecovery}
+                disabled={isResendingRecovery}
+                className="h-7 text-xs"
+              >
+                {isResendingRecovery ? 'Sending...' : 'Resend Email'}
+              </Button>
+            </div>
+          )}
 
           {doc?.passwordHint && (
             <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">

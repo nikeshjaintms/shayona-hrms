@@ -15,6 +15,10 @@ if (NativeRequest) {
   };
 }
 
+if (typeof HTMLAnchorElement !== 'undefined') {
+  HTMLAnchorElement.prototype.click = function noopDownloadClick() {};
+}
+
 afterEach(() => {
   cleanup();
 });

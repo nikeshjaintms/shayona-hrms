@@ -1,15 +1,70 @@
+const lockerOtpService = require("../services/lockerOtpService");
 const lockerService = require("../services/lockerService");
 const { AppError } = require("../utils/AppError");
 const { asyncHandler } = require("../utils/asyncHandler");
 const { parsePagination } = require("../utils/pagination");
 const { sendSuccess } = require("../utils/response");
 const {
+  sendUploadOtpSchema,
+  verifyUploadOtpSchema,
   uploadDocumentSchema,
   updateDocumentSchema,
   unlockDocumentSchema,
   changePasswordSchema,
   parseOrError
 } = require("../utils/validators/lockerValidator");
+
+const sendUploadOtp = asyncHandler(async (req, res) => {
+  const { data, error } = parseOrError(sendUploadOtpSchema, req.body || {});
+  if (error) throw new AppError(error, 400);
+
+  const result = await lockerOtpService.sendUploadEmailOtp({
+    userId: req.user.id,
+    email: data.email
+  });
+
+  return sendSuccess(res, {
+    message: `OTP sent to ${result.emailMasked}`,
+    ...result
+  });
+});
+
+const verifyUploadOtp = asyncHandler(async (req, res) => {
+  const { data, error } = parseOrError(verifyUploadOtpSchema, req.body || {});
+  if (error) throw new AppError(error, 400);
+
+  const result = await lockerOtpService.verifyUploadEmailOtp({
+    userId: req.user.id,
+    email: data.email,
+    otp: data.otp
+  });
+
+  return sendSuccess(res, {
+    message: "Email verified successfully",
+    ...result
+  });
+});
+
+const sendChangePasswordOtp = asyncHandler(async (req, res) => {
+  const result = await lockerService.sendChangePasswordOtp({
+    id: req.params.id,
+    req
+  });
+  return sendSuccess(res, {
+    message: `OTP sent to ${result.emailMasked}`,
+    ...result
+  });
+});
+
+const resendRecovery = asyncHandler(async (req, res) => {
+  await lockerService.resendRecoveryEmail({
+    id: req.params.id,
+    req
+  });
+  return sendSuccess(res, {
+    message: "Recovery password sent to your verified email."
+  });
+});
 
 const list = asyncHandler(async (req, res) => {
   const { limit, offset, page } = parsePagination(req.query);
@@ -86,6 +141,7 @@ const changePassword = asyncHandler(async (req, res) => {
     id: req.params.id,
     currentPassword: data.currentPassword,
     newPassword: data.newPassword,
+    otp: data.otp,
     req
   });
 
@@ -121,6 +177,10 @@ const verifyAudit = asyncHandler(async (_req, res) => {
 });
 
 module.exports = {
+  sendUploadOtp,
+  verifyUploadOtp,
+  sendChangePasswordOtp,
+  resendRecovery,
   list,
   upload,
   updateMetadata,

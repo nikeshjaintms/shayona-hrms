@@ -22,6 +22,9 @@ const departmentRoutes = require("./routes/departmentRoutes");
 const designationRoutes = require("./routes/designationRoutes");
 const salaryRoutes = require("./routes/salaryRoutes");
 const lockerRoutes = require("./routes/lockerRoutes");
+const rbacRoutes = require("./routes/rbacRoutes");
+const userRoutes = require("./routes/userRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
 const app = express();
 if (env.isProd) {
   app.set("trust proxy", 1);
@@ -92,6 +95,9 @@ app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
 app.use("/api/salary", salaryRoutes);
 app.use("/api/locker", lockerRoutes);
+app.use("/api/rbac", rbacRoutes);
+app.use("/api/users", userRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 app.use(errorHandler);
 
 module.exports = { app };

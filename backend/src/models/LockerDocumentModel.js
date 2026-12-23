@@ -1,4 +1,5 @@
 const BaseModel = require("./BaseModel");
+const { maskEmail } = require("../utils/recoveryCrypto");
 
 class LockerDocumentModel extends BaseModel {
   constructor() {
@@ -20,6 +21,13 @@ class LockerDocumentModel extends BaseModel {
         "auth_tag",
         "plaintext_sha256",
         "password_hint",
+        "owner_email",
+        "email_verified_at",
+        "recovery_secret_enc",
+        "recovery_code_hash",
+        "failed_attempts",
+        "lockout_stage",
+        "locked_until",
         "created_by"
       ],
       defaultEmptyFields: ["password_hint"]
@@ -50,6 +58,10 @@ class LockerDocumentModel extends BaseModel {
       mimeType: doc.mimeType,
       fileSizeBytes: Number(doc.fileSizeBytes || 0),
       passwordHint: doc.passwordHint || "",
+      ownerEmailMasked: doc.ownerEmail ? maskEmail(doc.ownerEmail) : "",
+      emailVerified: Boolean(doc.emailVerifiedAt && doc.ownerEmail),
+      recoveryPending:
+        Number(doc.lockoutStage || 0) >= 2 && Boolean(doc.recoveryCodeHash),
       createdBy: doc.createdBy ? String(doc.createdBy) : null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt

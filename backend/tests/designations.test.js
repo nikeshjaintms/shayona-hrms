@@ -2,10 +2,12 @@ const {
   app,
   buildValidEmployee,
   clearDomainTables,
+  clearRbacTables,
   closeTestDb,
   createAuthedAgent,
   initTestDb,
-  request
+  request,
+  seedStandardTestRbac
 } = require("./testHelper");
 
 describe("Designations Module (/api/designations)", () => {
@@ -13,6 +15,7 @@ describe("Designations Module (/api/designations)", () => {
 
   beforeAll(async () => {
     await initTestDb();
+    await seedStandardTestRbac();
     agent = await createAuthedAgent();
   });
 
@@ -21,6 +24,7 @@ describe("Designations Module (/api/designations)", () => {
   });
 
   afterAll(async () => {
+    await clearRbacTables();
     await closeTestDb();
   });
 

@@ -229,8 +229,8 @@ export function ShiftCalendarGrid({
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 shadow-xs">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 shadow-xs sm:flex-initial">
             <span className="text-xs font-medium text-muted-foreground">Dept:</span>
             <select
               aria-label="Filter by Department"
@@ -247,13 +247,13 @@ export function ShiftCalendarGrid({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 shadow-xs">
-            <span className="text-xs font-medium text-muted-foreground">Employee:</span>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 shadow-xs sm:flex-initial">
+            <span className="shrink-0 text-xs font-medium text-muted-foreground">Employee:</span>
             <select
               aria-label="Filter by Employee"
               value={employeeFilter}
               onChange={(e) => onEmployeeChange(e.target.value)}
-              className="max-w-[170px] cursor-pointer truncate bg-transparent text-xs font-semibold text-foreground focus:outline-none"
+              className="w-full min-w-0 cursor-pointer truncate bg-transparent text-xs font-semibold text-foreground focus:outline-none sm:max-w-[170px]"
             >
               <option value="ALL">All Employees</option>
               {employees

@@ -1,55 +1,69 @@
 const express = require("express");
+const { ACTIONS, SUBJECTS } = require("../ability/abilityConstants");
 const attendanceController = require("../controllers/attendanceController");
-const { requireAuth, requireRole } = require("../middlewares/authMiddleware");
+const { authorize } = require("../middlewares/abilityMiddleware");
+const { requireAuth } = require("../middlewares/authMiddleware");
 const {
   handleAttendanceCsvUpload,
   handleAttendanceWorkbookUpload
 } = require("../middlewares/attendanceUploadMiddleware");
 
 const router = express.Router();
-const requireAdminOrHr = requireRole("admin", "hr");
+
+const canReadAttendance = authorize(ACTIONS.READ, SUBJECTS.ATTENDANCE);
+const canCreateAttendance = authorize(ACTIONS.CREATE, SUBJECTS.ATTENDANCE);
+const canUpdateAttendance = authorize(ACTIONS.UPDATE, SUBJECTS.ATTENDANCE);
+const canDeleteAttendance = authorize(ACTIONS.DELETE, SUBJECTS.ATTENDANCE);
+const canImportAttendance = authorize(ACTIONS.IMPORT, SUBJECTS.ATTENDANCE);
+const canExportAttendance = authorize(ACTIONS.EXPORT, SUBJECTS.ATTENDANCE);
 
 router.use(requireAuth);
-router.get("/", requireAdminOrHr, attendanceController.list);
-router.get("/punches", requireAdminOrHr, attendanceController.listPunches);
+// Scoped strictly to the signed-in user's own linked employee record
+router.get("/me", attendanceController.getMyAttendance);
+router.get("/", canReadAttendance, attendanceController.list);
+router.get("/punches", canReadAttendance, attendanceController.listPunches);
 router.patch(
   "/punches/:punchId",
-  requireAdminOrHr,
+  canUpdateAttendance,
   attendanceController.updatePunch
 );
 router.delete(
   "/punches/pair",
-  requireAdminOrHr,
+  canDeleteAttendance,
   attendanceController.deletePunchPair
 );
-router.delete("/punches", requireAdminOrHr, attendanceController.deletePunches);
+router.delete(
+  "/punches",
+  canDeleteAttendance,
+  attendanceController.deletePunches
+);
 router.delete(
   "/punches/:punchId",
-  requireAdminOrHr,
+  canDeleteAttendance,
   attendanceController.deletePunch
 );
 router.get(
   "/template",
-  requireAdminOrHr,
+  canExportAttendance,
   attendanceController.downloadWorkbook
 );
 router.get(
   "/periodic-report/pdf",
-  requireAdminOrHr,
+  canExportAttendance,
   attendanceController.downloadPeriodicReportPdf
 );
 router.post(
   "/import",
-  requireAdminOrHr,
+  canImportAttendance,
   handleAttendanceCsvUpload,
   attendanceController.importCsv
 );
 router.post(
   "/import-workbook",
-  requireAdminOrHr,
+  canImportAttendance,
   handleAttendanceWorkbookUpload,
   attendanceController.importWorkbook
 );
-router.post("/manual", requireAdminOrHr, attendanceController.createManual);
+router.post("/manual", canCreateAttendance, attendanceController.createManual);
 
 module.exports = router;

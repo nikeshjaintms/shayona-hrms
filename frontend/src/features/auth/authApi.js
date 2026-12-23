@@ -6,6 +6,10 @@ export const authApi = baseApi.injectEndpoints({
       query: () => '/api/auth/me',
       providesTags: ['Auth'],
     }),
+    getMyPermissions: builder.query({
+      query: () => '/api/auth/permissions',
+      providesTags: ['Auth'],
+    }),
     getProfile: builder.query({
       query: () => '/api/auth/profile',
       providesTags: ['Auth'],
@@ -55,6 +59,7 @@ export const authApi = baseApi.injectEndpoints({
 
 export const {
   useGetMeQuery,
+  useGetMyPermissionsQuery,
   useGetProfileQuery,
   useUpdateProfileMutation,
   useChangePasswordMutation,

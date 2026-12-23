@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
+import { AppAbilityProvider } from "@/ability";
 import authReducer from "@/features/auth/authSlice";
 import { ContractorsPage } from "@/features/contractors/ContractorsPage";
 import { DepartmentsPage } from "@/features/department/DepartmentsPage";
@@ -131,8 +132,12 @@ describe("Backend pagination and search across all modules", () => {
 
     render(
       <Provider store={createTestStore()}>
-        <DepartmentsPage />
-        <DesignationsPage />
+        <AppAbilityProvider
+          rules={[{ action: "read", subject: "Department" }]}
+        >
+          <DepartmentsPage />
+          <DesignationsPage />
+        </AppAbilityProvider>
       </Provider>,
     );
 

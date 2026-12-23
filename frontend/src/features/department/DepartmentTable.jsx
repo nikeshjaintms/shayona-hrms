@@ -19,6 +19,9 @@ export function DepartmentTable({
   page = 1,
   pageSize = 10,
   isLoading,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
   errorMessage,
   onRetry,
   searchQuery,
@@ -31,6 +34,8 @@ export function DepartmentTable({
   onDelete,
   onOpenEmployees,
 }) {
+  const showActions = canUpdate || canDelete;
+
   const columns = [
     {
       key: 'code',
@@ -84,36 +89,44 @@ export function DepartmentTable({
         </Badge>
       ),
     },
-    {
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'text-right',
-      cellClassName: 'text-right',
-      render: (item) => (
-        <div className="inline-flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Edit ${item.DepartmentName}`}
-            onClick={() => onOpenEdit(item)}
-            className="h-8 w-8"
-          >
-            <Edit3 className="h-4 w-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Delete ${item.DepartmentName}`}
-            onClick={() => onDelete(item)}
-            className="h-8 w-8 text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
+    ...(showActions
+      ? [
+          {
+            key: 'actions',
+            header: 'Actions',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            render: (item) => (
+              <div className="inline-flex items-center gap-1">
+                {canUpdate && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit ${item.DepartmentName}`}
+                    onClick={() => onOpenEdit(item)}
+                    className="h-8 w-8"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${item.DepartmentName}`}
+                    onClick={() => onDelete(item)}
+                    className="h-8 w-8 text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -154,9 +167,9 @@ export function DepartmentTable({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#f8fcfe] p-4 sm:px-6">
           <form
             onSubmit={onSearchSubmit}
-            className="flex flex-1 items-center gap-2 sm:max-w-sm"
+            className="flex w-full min-w-0 items-center gap-2 sm:max-w-sm sm:flex-1"
           >
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <label htmlFor="Department-table-search" className="sr-only">
                 Search Departments
               </label>
@@ -175,10 +188,12 @@ export function DepartmentTable({
             </Button>
           </form>
 
-          <Button type="button" size="sm" onClick={onOpenAdd}>
-            <Plus className="h-4 w-4" />
-            Add Department
-          </Button>
+          {canCreate && (
+            <Button type="button" size="sm" onClick={onOpenAdd}>
+              <Plus className="h-4 w-4" />
+              Add Department
+            </Button>
+          )}
         </div>
 
         <DataTable
@@ -190,7 +205,11 @@ export function DepartmentTable({
           loadingText="Loading Departments..."
           errorMessage={errorMessage}
           onRetry={onRetry}
-          emptyText='No Departments found. Click "Add Department" to create one.'
+          emptyText={
+            canCreate
+              ? 'No Departments found. Click "Add Department" to create one.'
+              : 'No Departments found.'
+          }
         />
 
         <DataTablePagination

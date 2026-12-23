@@ -1,63 +1,93 @@
 const express = require("express");
+const { ACTIONS, SUBJECTS } = require("../ability/abilityConstants");
 const salaryController = require("../controllers/salaryController");
-const { requireAuth, requireRole } = require("../middlewares/authMiddleware");
+const { authorize } = require("../middlewares/abilityMiddleware");
+const { requireAuth } = require("../middlewares/authMiddleware");
 const {
   validatePositiveIntParam,
   validateSalaryBody
 } = require("../middlewares/validateMiddleware");
 
 const router = express.Router();
-const requireAdminOrHr = requireRole("admin", "hr");
 
-router.use(requireAuth, requireAdminOrHr);
-router.get("/", salaryController.list);
-router.get("/calculate", salaryController.calculate);
-router.get("/transfers", salaryController.listTransfers);
-router.post("/transfers", requireAdminOrHr, salaryController.transferMonth);
+const canReadSalary = authorize(ACTIONS.READ, SUBJECTS.SALARY);
+const canCreateSalary = authorize(ACTIONS.CREATE, SUBJECTS.SALARY);
+const canUpdateSalary = authorize(ACTIONS.UPDATE, SUBJECTS.SALARY);
+const canDeleteSalary = authorize(ACTIONS.DELETE, SUBJECTS.SALARY);
+const canExportSalary = authorize(ACTIONS.EXPORT, SUBJECTS.SALARY);
+
+router.use(requireAuth);
+
+router.get("/", canReadSalary, salaryController.list);
+router.get("/calculate", canReadSalary, salaryController.calculate);
+router.get("/transfers", canReadSalary, salaryController.listTransfers);
+router.post("/transfers", canCreateSalary, salaryController.transferMonth);
 router.delete(
   "/transfers/:id",
-  requireAdminOrHr,
+  canDeleteSalary,
   validatePositiveIntParam("id"),
   salaryController.removeTransfer
 );
-router.get("/bonuses", salaryController.listBonuses);
-router.get("/bonuses/history", salaryController.getBonusHistory);
-router.post("/bonuses", requireAdminOrHr, salaryController.createBonus);
+router.get("/bonuses", canReadSalary, salaryController.listBonuses);
+router.get("/bonuses/history", canReadSalary, salaryController.getBonusHistory);
+router.post("/bonuses", canCreateSalary, salaryController.createBonus);
 router.delete(
   "/bonuses/:id",
-  requireAdminOrHr,
+  canDeleteSalary,
   validatePositiveIntParam("id"),
   salaryController.removeBonus
 );
-router.get("/increments", salaryController.listIncrements);
-router.get("/increments/history", salaryController.getIncrementHistory);
-router.post("/increments", requireAdminOrHr, salaryController.createIncrement);
+router.get("/increments", canReadSalary, salaryController.listIncrements);
+router.get(
+  "/increments/history",
+  canReadSalary,
+  salaryController.getIncrementHistory
+);
+router.post("/increments", canCreateSalary, salaryController.createIncrement);
 router.delete(
   "/increments/:id",
-  requireAdminOrHr,
+  canDeleteSalary,
   validatePositiveIntParam("id"),
   salaryController.removeIncrement
 );
-router.get("/slip", salaryController.getSalarySlip);
-router.get("/slip/pdf", salaryController.downloadSalarySlipPdf);
-router.get("/slip/monthly-pdf", salaryController.downloadMonthlySalarySlipsPdf);
-router.get("/report/excel", salaryController.downloadFullSalaryExcelReport);
+router.get("/slip", canReadSalary, salaryController.getSalarySlip);
+router.get(
+  "/slip/pdf",
+  canExportSalary,
+  salaryController.downloadSalarySlipPdf
+);
+router.get(
+  "/slip/monthly-pdf",
+  canExportSalary,
+  salaryController.downloadMonthlySalarySlipsPdf
+);
+router.get(
+  "/report/excel",
+  canExportSalary,
+  salaryController.downloadFullSalaryExcelReport
+);
 router.get(
   "/report/monthly-excel",
+  canExportSalary,
   salaryController.downloadMonthlySalaryExcelReport
 );
-router.get("/:id", validatePositiveIntParam("id"), salaryController.getById);
-router.post("/", requireAdminOrHr, validateSalaryBody, salaryController.create);
+router.get(
+  "/:id",
+  canReadSalary,
+  validatePositiveIntParam("id"),
+  salaryController.getById
+);
+router.post("/", canCreateSalary, validateSalaryBody, salaryController.create);
 router.put(
   "/:id",
-  requireAdminOrHr,
+  canUpdateSalary,
   validatePositiveIntParam("id"),
   validateSalaryBody,
   salaryController.update
 );
 router.delete(
   "/:id",
-  requireAdminOrHr,
+  canDeleteSalary,
   validatePositiveIntParam("id"),
   salaryController.remove
 );

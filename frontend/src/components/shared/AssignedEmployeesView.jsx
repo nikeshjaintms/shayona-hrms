@@ -27,6 +27,8 @@ export function AssignedEmployeesView({
   isLoading,
   errorMessage,
   emptyText,
+  canAssign = true,
+  canRemove = true,
   onRetry,
   onSearchChange,
   onPageChange,
@@ -83,24 +85,28 @@ export function AssignedEmployeesView({
         </Badge>
       ),
     },
-    {
-      key: 'actions',
-      header: 'Actions',
-      headerClassName: 'text-right',
-      cellClassName: 'text-right',
-      render: (emp) => (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onRemoveEmployee(emp)}
-          className="h-8 text-xs text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
-        >
-          <UserMinus className="h-3.5 w-3.5" />
-          Remove
-        </Button>
-      ),
-    },
+    ...(canRemove
+      ? [
+          {
+            key: 'actions',
+            header: 'Actions',
+            headerClassName: 'text-right',
+            cellClassName: 'text-right',
+            render: (emp) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onRemoveEmployee(emp)}
+                className="h-8 text-xs text-brand-magenta hover:bg-brand-magenta/10 hover:text-brand-magenta"
+              >
+                <UserMinus className="h-3.5 w-3.5" />
+                Remove
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -120,15 +126,17 @@ export function AssignedEmployeesView({
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onOpenAssignModal}
-        >
-          <UserPlus className="h-4 w-4" />
-          Assign Existing Employees
-        </Button>
+        {canAssign && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onOpenAssignModal}
+          >
+            <UserPlus className="h-4 w-4" />
+            Assign Existing Employees
+          </Button>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">

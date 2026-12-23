@@ -9,6 +9,14 @@ const { sendSuccess } = require("../utils/response");
 const WORKBOOK_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+const getMyAttendance = asyncHandler(async (req, res) => {
+  const result = await attendanceService.getMyAttendance({
+    user: req.user,
+    month: req.query.month
+  });
+  return sendSuccess(res, result);
+});
+
 const list = asyncHandler(async (req, res) => {
   const { limit, offset, page } = parsePagination(req.query);
   const result = await attendanceService.listAttendance({
@@ -141,6 +149,7 @@ const downloadPeriodicReportPdf = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  getMyAttendance,
   list,
   listPunches,
   updatePunch,
