@@ -22,7 +22,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchableDropdown } from '@/components/ui/searchable-dropdown';
 import { DataTable, DataTablePagination } from '@/components/ui/table';
-import { useGetDepartmentsQuery } from '@/features/department/departmentApi';
+import {
+  parseMasterOption,
+  useEmployeeMasterOptions,
+} from '@/features/employees/employeeOptions';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { BonusTab } from './BonusTab';
 import { IncrementTab } from './IncrementTab';
@@ -105,10 +108,7 @@ export function SalaryPage() {
     limit: pageSize,
   });
 
-  const { data: departmentData } = useGetDepartmentsQuery({
-    activeOnly: true,
-    limit: 500,
-  });
+  const { departments: masterDepartments } = useEmployeeMasterOptions();
 
   const [createSalary, { isLoading: creating }] = useCreateSalaryMutation();
   const [updateSalary, { isLoading: updating }] = useUpdateSalaryMutation();
@@ -124,13 +124,8 @@ export function SalaryPage() {
 
   const departmentFilterOptions = useMemo(() => {
     const byName = new Map();
-    for (const dept of departmentData?.departments || []) {
-      const name = String(
-        dept.DepartmentName || dept.departmentName || ''
-      ).trim();
-      const code = String(
-        dept.DepartmentCode || dept.departmentCode || ''
-      ).trim();
+    for (const dept of masterDepartments || []) {
+      const { name, code } = parseMasterOption(dept);
       if (name && !byName.has(name)) {
         byName.set(name, code);
       }
@@ -146,7 +141,7 @@ export function SalaryPage() {
           searchText: `${code} ${name}`.trim(),
         })),
     ];
-  }, [departmentData]);
+  }, [masterDepartments]);
 
   const openAdd = () => {
     const now = new Date();

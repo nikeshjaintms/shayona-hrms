@@ -2,3 +2,7 @@
 /node_modules/
 /dist/
 /coverage/
+
+# Logs & OS files
+*.log
+.DS_Store

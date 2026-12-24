@@ -16,9 +16,10 @@
     { "value": "N", "label": "No (N)" }
   ],
   "entryRequiredOptions": [
+    { "value": "MULTI", "label": "Multiple / Flexible Punches" },
     { "value": "2", "label": "2 Punches / Day" },
-    { "value": "1", "label": "1 Punch / Day" },
-    { "value": "4", "label": "4 Punches / Day" }
+    { "value": "4", "label": "4 Punches / Day" },
+    { "value": "1", "label": "1 Punch / Day" }
   ],
   "statusOptions": ["Active", "Inactive", "Resigned"],
   "shiftTypes": [

@@ -235,12 +235,12 @@ export function DepartmentJobTab({
         <Field
           label="Daily Punches Required"
           htmlFor="emp-entry-req"
-          required
+          hint="Optional"
           error={fieldErrors.entryRequired}
         >
           <select
             id="emp-entry-req"
-            value={formData.entryRequired}
+            value={formData.entryRequired || ''}
             aria-invalid={Boolean(fieldErrors.entryRequired)}
             onChange={(e) => onFieldInput('entryRequired', e.target.value)}
             disabled={!isEditing}
@@ -249,6 +249,7 @@ export function DepartmentJobTab({
               Boolean(fieldErrors.entryRequired)
             )}
           >
+            <option value="">Any (Multiple IN / OUT)</option>
             {entryRequiredOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}

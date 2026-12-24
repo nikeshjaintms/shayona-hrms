@@ -7,7 +7,6 @@
     "dev": "nodemon src/server.js",
     "migrate": "node src/scripts/migrate.js",
     "migrate:photos": "node src/scripts/migrateBase64Photos.js",
-    "seed": "node src/scripts/seedDemoData.js",
     "seed:rbac": "node src/scripts/seedRbac.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

@@ -30,7 +30,7 @@ export const contractorApi = baseApi.injectEndpoints({
         method: 'POST',
         body: payload,
       }),
-      invalidatesTags: ['Contractor'],
+      invalidatesTags: ['Contractor', 'MasterOptions'],
     }),
 
     updateContractor: builder.mutation({
@@ -44,6 +44,7 @@ export const contractorApi = baseApi.injectEndpoints({
         { type: 'Contractor', id: String(id) },
         'Employee',
         'Salary',
+        'MasterOptions',
       ],
     }),
 
@@ -52,7 +53,7 @@ export const contractorApi = baseApi.injectEndpoints({
         url: `/api/contractors/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Contractor'],
+      invalidatesTags: ['Contractor', 'MasterOptions'],
     }),
 
     getContractorEmployees: builder.query({

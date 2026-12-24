@@ -31,7 +31,10 @@ import {
   useGetProfileQuery,
   useUpdateProfileMutation,
 } from '@/features/auth/authApi';
-import { useGetDepartmentsQuery } from '@/features/department/departmentApi';
+import {
+  parseMasterOption,
+  useEmployeeMasterOptions,
+} from '@/features/employees/employeeOptions';
 
 function getInitials(name) {
   const parts = String(name || 'SG')
@@ -95,11 +98,10 @@ export function ProfilePage() {
     error: profileError,
     refetch,
   } = useGetProfileQuery();
-  const { data: departmentData, isFetching: isLoadingDepartments } =
-    useGetDepartmentsQuery({
-      activeOnly: true,
-      limit: 500,
-    });
+  const {
+    departments: masterDepartments,
+    isFetching: isLoadingDepartments,
+  } = useEmployeeMasterOptions();
 
   const [updateProfile, { isLoading: isSavingProfile }] =
     useUpdateProfileMutation();
@@ -147,13 +149,8 @@ export function ProfilePage() {
 
   const departmentOptions = useMemo(() => {
     const byName = new Map();
-    for (const dept of departmentData?.departments || []) {
-      const name = String(
-        dept.DepartmentName || dept.departmentName || dept.name || ''
-      ).trim();
-      const code = String(
-        dept.DepartmentCode || dept.departmentCode || ''
-      ).trim();
+    for (const dept of masterDepartments || []) {
+      const { name, code } = parseMasterOption(dept);
       if (name && !byName.has(name)) {
         byName.set(name, code);
       }
@@ -179,7 +176,7 @@ export function ProfilePage() {
     }
 
     return list;
-  }, [departmentData, formValues.department]);
+  }, [masterDepartments, formValues.department]);
 
   const handleFieldChange = (field, value) => {
     setProfileFormError('');

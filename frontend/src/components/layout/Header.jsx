@@ -1,7 +1,7 @@
-import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import {  Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import shayonaLogo from '@/assets/shayona-logo.png';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+// import { Input } from '@/components/ui/input';
 
 function getUserInitials(name) {
   const parts = String(name || 'SG')
@@ -82,31 +82,6 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <div className="relative hidden md:block">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-primary" />
-          <Input
-            type="search"
-            placeholder="Quick search..."
-            aria-label="Search HRMS"
-            className="h-9 w-48 rounded-full bg-[#f8fcfe] pl-9 text-[13.5px] focus:bg-card"
-          />
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          aria-label="Notifications"
-          title="Notifications"
-          className="relative rounded-full"
-        >
-          <Bell className="h-[18px] w-[18px] text-muted-foreground" />
-          <span
-            aria-hidden="true"
-            className="absolute top-2 right-2 h-2 w-2 rounded-full border-2 border-card bg-brand-magenta"
-          />
-        </Button>
-
         <button
           type="button"
           onClick={onOpenProfile}

@@ -7,7 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { MonthPicker } from '@/components/ui/month-picker';
 import { SearchableDropdown } from '@/components/ui/searchable-dropdown';
-import { useGetDepartmentsQuery } from '@/features/department/departmentApi';
+import {
+  parseMasterOption,
+  useEmployeeMasterOptions,
+} from '@/features/employees/employeeOptions';
 import { useGetEmployeesQuery } from '@/features/employees/employeeApi';
 import { confirmDiscardChanges } from '@/utils/confirmUnsavedChanges';
 import { zodResolver } from '@/utils/zodResolver';
@@ -80,10 +83,9 @@ export function SalaryFormModal({
   const formData = useWatch({ control });
   const selectedDepartment = formData?.department || '';
 
-  const { data: departmentData } = useGetDepartmentsQuery(
-    { activeOnly: true, limit: 500 },
-    { skip: !open }
-  );
+  const { departments: masterDepartments } = useEmployeeMasterOptions({
+    skip: !open,
+  });
 
   const { data: employeeData, isFetching: isLoadingEmployees } =
     useGetEmployeesQuery(
@@ -97,13 +99,8 @@ export function SalaryFormModal({
 
   const departmentOptions = useMemo(() => {
     const byName = new Map();
-    for (const dept of departmentData?.departments || []) {
-      const name = String(
-        dept.DepartmentName || dept.departmentName || ''
-      ).trim();
-      const code = String(
-        dept.DepartmentCode || dept.departmentCode || ''
-      ).trim();
+    for (const dept of masterDepartments || []) {
+      const { name, code } = parseMasterOption(dept);
       if (name && !byName.has(name)) {
         byName.set(name, code);
       }
@@ -122,7 +119,7 @@ export function SalaryFormModal({
           searchText: `${code} ${name}`.trim(),
         })),
     ];
-  }, [departmentData, editingSalary]);
+  }, [masterDepartments, editingSalary]);
 
   const employees = useMemo(
     () => employeeData?.employees || [],

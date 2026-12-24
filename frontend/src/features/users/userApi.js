@@ -27,7 +27,7 @@ export const userApi = baseApi.injectEndpoints({
         method: 'POST',
         body: payload,
       }),
-      invalidatesTags: ['User', 'Rbac'],
+      invalidatesTags: ['User', 'Rbac', 'Dashboard'],
     }),
 
     updateUser: builder.mutation({
@@ -36,7 +36,7 @@ export const userApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: payload,
       }),
-      invalidatesTags: ['User', 'Rbac', 'Auth'],
+      invalidatesTags: ['User', 'Rbac', 'Auth', 'Dashboard'],
     }),
 
     resetUserPassword: builder.mutation({
@@ -54,7 +54,7 @@ export const userApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: { roleIds },
       }),
-      invalidatesTags: ['User', 'Rbac', 'Auth'],
+      invalidatesTags: ['User', 'Rbac', 'Auth', 'Dashboard'],
     }),
 
     deleteUser: builder.mutation({
@@ -62,7 +62,7 @@ export const userApi = baseApi.injectEndpoints({
         url: `/api/users/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['User', 'Rbac'],
+      invalidatesTags: ['User', 'Rbac', 'Dashboard'],
     }),
   }),
 });

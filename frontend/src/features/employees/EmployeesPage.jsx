@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EMPLOYEE_STATUS, FORM_MODES } from '@/constants/appConstants';
-import { useGetContractorsQuery } from '@/features/contractors/contractorApi';
 import { confirmDialog } from '@/utils/confirmDialog';
 import { confirmDiscardChanges } from '@/utils/confirmUnsavedChanges';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
@@ -86,7 +85,7 @@ export function EmployeesPage({
     skip: !selectedId || view !== 'master',
   });
 
-  const { data: contractorData } = useGetContractorsQuery({ activeOnly: true });
+  const contractors = masterOptions.contractors || [];
 
   const [createEmployee, { isLoading: isCreating }] =
     useCreateEmployeeMutation();
@@ -106,7 +105,6 @@ export function EmployeesPage({
     limit: pageSize,
     totalPages: 1,
   };
-  const contractors = contractorData?.contractors || [];
   const isSaving = isCreating || isUpdating;
   const isDeleting = isDeletingSingle || isBulkDeleting;
 

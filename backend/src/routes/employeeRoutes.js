@@ -25,11 +25,8 @@ const canExportEmployee = authorize(ACTIONS.EXPORT, SUBJECTS.EMPLOYEE);
 router.use(requireAuth);
 
 router.get("/", canReadEmployee, employeeController.list);
-router.get(
-  "/master-options",
-  canReadEmployee,
-  employeeController.masterOptions
-);
+// Safe read-only active dropdown options (code/name/label only, no CRUD or private contact data)
+router.get("/master-options", employeeController.masterOptions);
 router.get(
   "/template",
   canExportEmployee,

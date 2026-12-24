@@ -50,6 +50,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${id}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -58,7 +59,7 @@ export const rbacApi = baseApi.injectEndpoints({
         url: `/api/rbac/roles/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Rbac', 'Auth'],
+      invalidatesTags: ['Rbac', 'Auth', 'Dashboard'],
     }),
 
     // Role <-> Permission assignments
@@ -72,6 +73,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${roleId}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -85,6 +87,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${roleId}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -97,6 +100,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${roleId}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -111,6 +115,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${roleId}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -123,6 +128,7 @@ export const rbacApi = baseApi.injectEndpoints({
         'Rbac',
         { type: 'Rbac', id: `role-${roleId}` },
         'Auth',
+        'Dashboard',
       ],
     }),
 
@@ -153,7 +159,7 @@ export const rbacApi = baseApi.injectEndpoints({
         method: 'PUT',
         body: payload,
       }),
-      invalidatesTags: ['Rbac', 'Auth'],
+      invalidatesTags: ['Rbac', 'Auth', 'Dashboard'],
     }),
 
     deletePermission: builder.mutation({
@@ -161,7 +167,7 @@ export const rbacApi = baseApi.injectEndpoints({
         url: `/api/rbac/permissions/${encodeURIComponent(id)}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Rbac', 'Auth'],
+      invalidatesTags: ['Rbac', 'Auth', 'Dashboard'],
     }),
   }),
 });

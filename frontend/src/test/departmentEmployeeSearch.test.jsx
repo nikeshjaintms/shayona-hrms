@@ -30,15 +30,18 @@ describe('SalaryPage department-wise searchable employee selection & validation'
       const method = typeof input === 'string' ? 'GET' : input.method;
       requestedUrls.push(`${method} ${url}`);
 
-      if (url.includes('/api/departments')) {
+      if (url.includes('/api/employees/master-options')) {
         return new Response(
           JSON.stringify({
             success: true,
-            departments: [
-              { id: '1', DepartmentCode: 'DEP-01', DepartmentName: 'Production', status: 'Active' },
-              { id: '2', DepartmentCode: 'DEP-02', DepartmentName: 'Quality', status: 'Active' },
-            ],
-            pagination: { total: 2, page: 1, limit: 500, totalPages: 1 },
+            options: {
+              departments: [
+                { id: '1', label: 'DEP-01 - Production' },
+                { id: '2', label: 'DEP-02 - Quality' },
+              ],
+              designations: [],
+              contractors: [],
+            },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );

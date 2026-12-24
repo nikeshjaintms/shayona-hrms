@@ -24,14 +24,6 @@ function getSeedUsersFromEnv() {
       role: "hr",
       department: "Human Resources",
       employeeId: "SHY-002"
-    },
-    {
-      name: "Aarav Mehta",
-      email: "employee@shayonaglass.com",
-      password: process.env.DEFAULT_EMPLOYEE_PASSWORD,
-      role: "employee",
-      department: "Glass Production",
-      employeeId: "SHY-104"
     }
   ];
 
@@ -215,6 +207,32 @@ async function changePassword(userId, { currentPassword, newPassword }) {
   };
 }
 
+async function ensureDepartmentForSeed(departmentName) {
+  const cleanName = String(departmentName || "").trim();
+  if (!cleanName) return;
+
+  const pool = getPool();
+  const [existing] = await pool.query(
+    "SELECT id FROM departments WHERE LOWER(department_name) = LOWER(?) LIMIT 1",
+    [cleanName]
+  );
+  if (existing.length > 0) return;
+
+  const [[maxRow]] = await pool.query(
+    `SELECT COALESCE(MAX(CAST(SUBSTRING(department_code, 5) AS UNSIGNED)), 0) AS max_num
+     FROM departments
+     WHERE department_code REGEXP '^DEP-[0-9]+$'`
+  );
+  const nextNum = Number(maxRow?.max_num || 0) + 1;
+  const code = `DEP-${String(nextNum).padStart(3, "0")}`;
+
+  await pool.query(
+    `INSERT IGNORE INTO departments (department_code, department_name, status)
+     VALUES (?, ?, 'Active')`,
+    [code, cleanName]
+  );
+}
+
 async function seedDefaultUsers(customSeeds = null) {
   // Never run default user seeding in production regardless of env flags
   if (env.isProd) return 0;
@@ -229,6 +247,10 @@ async function seedDefaultUsers(customSeeds = null) {
 
   for (const seed of usersToSeed) {
     if (!seed?.email || !seed?.password) continue;
+
+    if (!isExplicitTestSeed && seed.department) {
+      await ensureDepartmentForSeed(seed.department);
+    }
 
     const exists = await UserModel.exists({ email: seed.email });
     if (exists) continue;

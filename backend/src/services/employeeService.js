@@ -14,6 +14,7 @@ const employeeDesignationService = require("./employeeDesignationService");
 const employeeDepartmentService = require("./employeeDepartmentService");
 const DesignationModel = require("../models/DesignationModel");
 const DepartmentModel = require("../models/DepartmentModel");
+const ContractorModel = require("../models/ContractorModel");
 
 const EMPLOYEE_SEARCH_COLUMNS = [
   "employee_code",
@@ -111,7 +112,7 @@ async function listEmployeeDirectory({
 }
 
 async function getMasterOptions() {
-  const [departments, designations] = await Promise.all([
+  const [departments, designations, contractors] = await Promise.all([
     DepartmentModel.findAll({
       where: { status: "Active" },
       orderBy: "department_code ASC"
@@ -119,6 +120,10 @@ async function getMasterOptions() {
     DesignationModel.findAll({
       where: { status: "Active" },
       orderBy: "designation_code ASC"
+    }),
+    ContractorModel.findAll({
+      where: { status: "Active" },
+      orderBy: "contractor_code ASC"
     })
   ]);
 
@@ -131,6 +136,12 @@ async function getMasterOptions() {
     designations: designations.map((designation) => ({
       id: String(designation.id),
       label: `${designation.designationCode} - ${designation.designationName}`
+    })),
+    contractors: contractors.map((contractor) => ({
+      id: String(contractor.id),
+      contractorCode: contractor.contractorCode,
+      contractorName: contractor.contractorName,
+      label: `${contractor.contractorCode} - ${contractor.contractorName}`
     }))
   };
 }

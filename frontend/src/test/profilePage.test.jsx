@@ -52,14 +52,18 @@ describe('ProfilePage', () => {
       }
       requests.push({ url, method, payload });
 
-      if (url.includes('/api/departments')) {
+      if (url.includes('/api/employees/master-options')) {
         return new Response(
           JSON.stringify({
             success: true,
-            departments: [
-              { id: '1', DepartmentCode: 'DEP-001', DepartmentName: 'PRODUCTION', Status: 'Active' },
-              { id: '2', DepartmentCode: 'DEP-002', DepartmentName: 'PLANNING', Status: 'Active' },
-            ],
+            options: {
+              departments: [
+                { id: '1', label: 'DEP-001 - PRODUCTION' },
+                { id: '2', label: 'DEP-002 - PLANNING' },
+              ],
+              designations: [],
+              contractors: [],
+            },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );

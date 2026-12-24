@@ -1,11 +1,15 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { env } = require("../config/env");
 
-// Kept OUTSIDE backend/uploads so express.static("/uploads") can NEVER serve it
+// Kept OUTSIDE backend/uploads so express.static("/uploads") can NEVER serve it.
+// Tests use an isolated directory so running Jest never touches live encrypted files.
 const LOCKER_STORAGE_DIR = path.resolve(
   __dirname,
-  "../../private_storage/locker"
+  env.isTest
+    ? "../../private_storage/locker_test"
+    : "../../private_storage/locker"
 );
 
 function ensureLockerDir() {

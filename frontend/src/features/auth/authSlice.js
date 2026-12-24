@@ -24,7 +24,9 @@ const authSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addMatcher(authApi.endpoints.getMe.matchPending, (state) => {
-        state.isCheckingAuth = true;
+        if (!state.isAuthenticated) {
+          state.isCheckingAuth = true;
+        }
       })
       .addMatcher(authApi.endpoints.getMe.matchFulfilled, (state, action) => {
         const user = action.payload?.user || null;

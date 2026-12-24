@@ -17,7 +17,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTable, DataTablePagination } from '@/components/ui/table';
-import { useGetDepartmentsQuery } from '@/features/department/departmentApi';
+import {
+  parseMasterOption,
+  useEmployeeMasterOptions,
+} from '@/features/employees/employeeOptions';
 import { confirmDialog } from '@/utils/confirmDialog';
 import { useDebouncedValue } from '@/utils/useDebouncedValue';
 import { ResetPasswordModal } from './ResetPasswordModal';
@@ -63,7 +66,6 @@ export function UsersPage() {
   const canUpdate = ability.can(ACTIONS.UPDATE, SUBJECTS.USER);
   const canDelete = ability.can(ACTIONS.DELETE, SUBJECTS.USER);
   const canAssign = ability.can(ACTIONS.ASSIGN, SUBJECTS.USER);
-  const canReadDepartments = ability.can(ACTIONS.READ, SUBJECTS.DEPARTMENT);
 
   const [searchInput, setSearchInput] = useState('');
   const debouncedSearch = useDebouncedValue(searchInput, 300);
@@ -100,11 +102,10 @@ export function UsersPage() {
     skip: !canRead,
   });
 
-  const { data: departmentsData, isFetching: isLoadingDepartments } =
-    useGetDepartmentsQuery(
-      { activeOnly: true, limit: 500 },
-      { skip: !canRead || !canReadDepartments }
-    );
+  const {
+    departments: masterDepartments,
+    isFetching: isLoadingDepartments,
+  } = useEmployeeMasterOptions({ skip: !canRead });
 
   const [createUser, { isLoading: isCreating }] = useCreateUserMutation();
   const [updateUser, { isLoading: isUpdating }] = useUpdateUserMutation();
@@ -138,13 +139,8 @@ export function UsersPage() {
   }, [roleOptions]);
   const departmentOptions = useMemo(() => {
     const byName = new Map();
-    for (const dept of departmentsData?.departments || []) {
-      const name = String(
-        dept.DepartmentName || dept.departmentName || dept.name || ''
-      ).trim();
-      const code = String(
-        dept.DepartmentCode || dept.departmentCode || ''
-      ).trim();
+    for (const dept of masterDepartments || []) {
+      const { name, code } = parseMasterOption(dept);
       if (!name || byName.has(name.toLowerCase())) continue;
       byName.set(name.toLowerCase(), {
         value: name,
@@ -153,7 +149,7 @@ export function UsersPage() {
       });
     }
     return [...byName.values()];
-  }, [departmentsData]);
+  }, [masterDepartments]);
   const pagination = usersData?.pagination || {
     total: users.length,
     page,

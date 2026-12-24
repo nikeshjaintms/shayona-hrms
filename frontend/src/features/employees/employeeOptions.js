@@ -4,6 +4,7 @@ const EMPTY_MASTER_OPTIONS = {
   companies: [],
   departments: [],
   designations: [],
+  contractors: [],
   categories: [],
   otAllowedOptions: [],
   entryRequiredOptions: [],
@@ -17,8 +18,9 @@ const EMPTY_MASTER_OPTIONS = {
   statesAndCities: {},
 };
 
-export function useEmployeeMasterOptions() {
-  const { data, isLoading, error } = useGetEmployeeMasterOptionsQuery();
+export function useEmployeeMasterOptions(queryOptions) {
+  const { data, isLoading, isFetching, error } =
+    useGetEmployeeMasterOptionsQuery(undefined, queryOptions);
   const raw = data?.options || EMPTY_MASTER_OPTIONS;
   const statesAndCities = raw.statesAndCities || {};
   const stateOptions = Object.keys(statesAndCities).sort((a, b) =>
@@ -29,6 +31,7 @@ export function useEmployeeMasterOptions() {
     companies: raw.companies || EMPTY_MASTER_OPTIONS.companies,
     departments: raw.departments || EMPTY_MASTER_OPTIONS.departments,
     designations: raw.designations || EMPTY_MASTER_OPTIONS.designations,
+    contractors: raw.contractors || EMPTY_MASTER_OPTIONS.contractors,
     categories: raw.categories || EMPTY_MASTER_OPTIONS.categories,
     otAllowedOptions:
       raw.otAllowedOptions || EMPTY_MASTER_OPTIONS.otAllowedOptions,
@@ -46,7 +49,31 @@ export function useEmployeeMasterOptions() {
     statesAndCities,
     stateOptions,
     isLoading,
+    isFetching,
     error,
+  };
+}
+
+export function parseMasterOption(item) {
+  const id = String(item?.id ?? '').trim();
+  const label = String(item?.label || '').trim();
+  let code = String(item?.code || item?.departmentCode || item?.DepartmentCode || item?.contractorCode || '').trim();
+  let name = String(item?.name || item?.departmentName || item?.DepartmentName || item?.contractorName || '').trim();
+
+  if (!name && label) {
+    if (label.includes(' - ')) {
+      const [prefix, ...rest] = label.split(' - ');
+      if (!code) code = prefix.trim();
+      name = rest.join(' - ').trim();
+    } else {
+      name = label;
+    }
+  }
+  return {
+    id,
+    code,
+    name,
+    label: label || (code ? `${code} - ${name}` : name),
   };
 }
 
@@ -127,7 +154,7 @@ export function getNextEmployeeDefaults(
     joiningDate: new Date().toISOString().slice(0, 10),
     resignDateEnabled: false,
     resignDate: '',
-    entryRequired: '2',
+    entryRequired: '',
     status: 'Active',
     userId: nextUserId,
     shiftType: 'F',

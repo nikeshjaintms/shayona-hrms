@@ -22,8 +22,11 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { DataTable, DataTablePagination } from "@/components/ui/table";
-import { useGetDepartmentsQuery } from "@/features/department/departmentApi";
 import { useGetEmployeesQuery } from "@/features/employees/employeeApi";
+import {
+  parseMasterOption,
+  useEmployeeMasterOptions,
+} from "@/features/employees/employeeOptions";
 import { useDebouncedValue } from "@/utils/useDebouncedValue";
 import {
   downloadAttendanceWorkbookFile,
@@ -111,10 +114,7 @@ export function AttendancePage() {
     { employeeId: selectedAttendance?.employeeId, date },
     { skip: !selectedAttendance },
   );
-  const { data: departmentsData } = useGetDepartmentsQuery({
-    activeOnly: true,
-    limit: 500,
-  });
+  const { departments: masterDepartments } = useEmployeeMasterOptions();
   const {
     data: employeesData,
     isLoading: isLoadingEmployees,
@@ -128,17 +128,16 @@ export function AttendancePage() {
     String(value || "").trim().toLowerCase();
   const departmentMap = new Map();
   const departmentIdByKey = new Map();
-  for (const department of departmentsData?.departments || []) {
-    const deptName = String(
-      department.DepartmentName || department.departmentName || "",
-    ).trim();
+  for (const item of masterDepartments || []) {
+    const parsed = parseMasterOption(item);
+    const deptName = parsed.name;
     const key = normalizeDepartmentKey(deptName);
     if (!key) continue;
     if (!departmentMap.has(key)) {
       departmentMap.set(key, deptName);
     }
-    if (department.id && !departmentIdByKey.has(key)) {
-      departmentIdByKey.set(key, String(department.id));
+    if (parsed.id && !departmentIdByKey.has(key)) {
+      departmentIdByKey.set(key, parsed.id);
     }
   }
   const departments = Array.from(departmentMap.values()).sort((a, b) =>

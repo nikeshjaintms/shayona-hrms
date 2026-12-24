@@ -205,24 +205,18 @@ describe("AttendancePage", () => {
           },
         );
       }
-      if (url.includes("/api/departments")) {
+      if (url.includes("/api/employees/master-options")) {
         return new Response(
           JSON.stringify({
             success: true,
-            departments: [
-              {
-                id: "1",
-                DepartmentCode: "DEP-001",
-                DepartmentName: "STAFF",
-                status: "Active",
-              },
-              {
-                id: "2",
-                DepartmentCode: "DEP-002",
-                DepartmentName: "Sales",
-                status: "Active",
-              },
-            ],
+            options: {
+              departments: [
+                { id: "1", label: "DEP-001 - STAFF" },
+                { id: "2", label: "DEP-002 - Sales" },
+              ],
+              designations: [],
+              contractors: [],
+            },
           }),
           {
             status: 200,

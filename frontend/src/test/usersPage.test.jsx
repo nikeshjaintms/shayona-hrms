@@ -100,18 +100,15 @@ describe('UsersPage', () => {
       const url = typeof input === 'string' ? input : input.url;
       const method = typeof input === 'string' ? 'GET' : input.method;
 
-      if (url.includes('/api/departments')) {
+      if (url.includes('/api/employees/master-options')) {
         return new Response(
           JSON.stringify({
             success: true,
-            departments: [
-              {
-                id: '1',
-                DepartmentCode: 'DEP-001',
-                DepartmentName: 'Production',
-                status: 'Active',
-              },
-            ],
+            options: {
+              departments: [{ id: '1', label: 'DEP-001 - Production' }],
+              designations: [],
+              contractors: [],
+            },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );

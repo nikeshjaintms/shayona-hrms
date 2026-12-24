@@ -230,12 +230,11 @@ export const employeeSchema = z
       addIssue('otAllowed', 'Select Overtime Allowed.');
     }
 
-    if (data.entryRequired) {
-      if (!['1', '2', '4'].includes(data.entryRequired)) {
-        addIssue('entryRequired', 'Select Daily Punches Required.');
-      }
-    } else {
-      addIssue('entryRequired', 'Select Daily Punches Required.');
+    if (
+      data.entryRequired &&
+      !['1', '2', '4', 'MULTI', 'multi'].includes(data.entryRequired)
+    ) {
+      addIssue('entryRequired', 'Select a valid Daily Punches option.');
     }
 
     if (data.shiftType) {
