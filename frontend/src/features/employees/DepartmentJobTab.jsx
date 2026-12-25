@@ -40,7 +40,6 @@ export function DepartmentJobTab({
   ];
   const statusOptions = masterOptions.statusOptions || [];
   const otAllowedOptions = masterOptions.otAllowedOptions || [];
-  const entryRequiredOptions = masterOptions.entryRequiredOptions || [];
 
   return (
     <div className="space-y-6 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
@@ -230,32 +229,6 @@ export function DepartmentJobTab({
               );
             })}
           </div>
-        </Field>
-
-        <Field
-          label="Daily Punches Required"
-          htmlFor="emp-entry-req"
-          hint="Optional"
-          error={fieldErrors.entryRequired}
-        >
-          <select
-            id="emp-entry-req"
-            value={formData.entryRequired || ''}
-            aria-invalid={Boolean(fieldErrors.entryRequired)}
-            onChange={(e) => onFieldInput('entryRequired', e.target.value)}
-            disabled={!isEditing}
-            className={getControlClass(
-              selectBaseClass,
-              Boolean(fieldErrors.entryRequired)
-            )}
-          >
-            <option value="">Any (Multiple IN / OUT)</option>
-            {entryRequiredOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
         </Field>
       </div>
     </div>

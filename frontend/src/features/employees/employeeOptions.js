@@ -7,7 +7,6 @@ const EMPTY_MASTER_OPTIONS = {
   contractors: [],
   categories: [],
   otAllowedOptions: [],
-  entryRequiredOptions: [],
   statusOptions: [],
   shiftTypes: [],
   shifts: [],
@@ -35,8 +34,6 @@ export function useEmployeeMasterOptions(queryOptions) {
     categories: raw.categories || EMPTY_MASTER_OPTIONS.categories,
     otAllowedOptions:
       raw.otAllowedOptions || EMPTY_MASTER_OPTIONS.otAllowedOptions,
-    entryRequiredOptions:
-      raw.entryRequiredOptions || EMPTY_MASTER_OPTIONS.entryRequiredOptions,
     statusOptions: raw.statusOptions || EMPTY_MASTER_OPTIONS.statusOptions,
     shiftTypes: raw.shiftTypes || EMPTY_MASTER_OPTIONS.shiftTypes,
     shifts: raw.shifts || EMPTY_MASTER_OPTIONS.shifts,
@@ -154,7 +151,6 @@ export function getNextEmployeeDefaults(
     joiningDate: new Date().toISOString().slice(0, 10),
     resignDateEnabled: false,
     resignDate: '',
-    entryRequired: '',
     status: 'Active',
     userId: nextUserId,
     shiftType: 'F',
@@ -197,7 +193,6 @@ export const FIELD_TAB_MAP = {
   joiningDate: 'department',
   resignDate: 'department',
   otAllowed: 'department',
-  entryRequired: 'department',
   shiftType: 'shift',
   shift1: 'shift',
   weeklyOff1: 'shift',

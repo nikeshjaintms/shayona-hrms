@@ -14,7 +14,6 @@ const masterOptions = {
     { value: 'Y', label: 'Yes (Y)' },
     { value: 'N', label: 'No (N)' },
   ],
-  entryRequiredOptions: [{ value: '2', label: '2 Punches / Day' }],
   statusOptions: ['Active', 'Inactive', 'Resigned'],
   shiftTypes: [{ value: 'F', label: 'F - Fixed' }],
   shifts: ['NA'],

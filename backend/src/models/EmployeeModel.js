@@ -38,7 +38,6 @@ module.exports = new BaseModel({
     "joining_date",
     "resign_date_enabled",
     "resign_date",
-    "entry_required",
     "status",
     "user_id",
     "shift_type",

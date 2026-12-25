@@ -139,7 +139,6 @@ const employeeSchema = z
     joiningDate: z.string(),
     resignDateEnabled: z.boolean(),
     resignDate: z.string(),
-    entryRequired: z.string(),
     status: z.enum(["Active", "Inactive", "Resigned"]),
     userId: z.string(),
     shiftType: z.string(),
@@ -161,15 +160,6 @@ const employeeSchema = z
     if (!data.departmentId) addIssue("departmentId", "Department is required");
     if (!data.designationId)
       addIssue("designationId", "Designation is required");
-    if (
-      data.entryRequired &&
-      !["", "1", "2", "4", "MULTI", "multi"].includes(data.entryRequired)
-    ) {
-      addIssue(
-        "entryRequired",
-        "Daily Punches Required must be a valid option"
-      );
-    }
     if (!data.shiftType) addIssue("shiftType", "Shift Type is required");
     if (!data.shift1) addIssue("shift1", "Primary Shift is required");
     if (!data.weeklyOff1 || data.weeklyOff1 === "NONE") {
@@ -405,7 +395,6 @@ function normalizeEmployeePayload(payload = {}) {
     joiningDate: String(payload.joiningDate || "").trim(),
     resignDateEnabled: parseBooleanField(payload.resignDateEnabled, false),
     resignDate: String(payload.resignDate || "").trim(),
-    entryRequired: String(payload.entryRequired ?? "").trim(),
     status: ["Active", "Inactive", "Resigned"].includes(payload.status)
       ? payload.status
       : "Active",

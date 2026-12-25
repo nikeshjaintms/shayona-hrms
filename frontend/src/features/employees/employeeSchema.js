@@ -88,7 +88,6 @@ export const employeeSchema = z
     joiningDate: z.string().transform(str),
     resignDate: z.string().transform(str),
     otAllowed: z.string().transform(str),
-    entryRequired: z.string().transform(str),
     shiftType: z.string().transform(str),
     shift1: z.string().transform(str),
     weeklyOff1: z.string().transform(str),
@@ -228,13 +227,6 @@ export const employeeSchema = z
       }
     } else {
       addIssue('otAllowed', 'Select Overtime Allowed.');
-    }
-
-    if (
-      data.entryRequired &&
-      !['1', '2', '4', 'MULTI', 'multi'].includes(data.entryRequired)
-    ) {
-      addIssue('entryRequired', 'Select a valid Daily Punches option.');
     }
 
     if (data.shiftType) {

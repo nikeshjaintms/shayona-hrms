@@ -469,7 +469,6 @@ const EMPLOYEE_WORKBOOK_COLUMNS = [
   { key: "swipeCardNo", width: 18, text: true },
   { key: "joiningDate", width: 14, text: true, date: true },
   { key: "resignDate", width: 14, text: true, date: true },
-  { key: "entryRequired", width: 14, text: true },
   { key: "status", width: 12 },
   { key: "shiftType", width: 12 },
   { key: "shift1", width: 24 },

@@ -175,7 +175,6 @@ function buildValidEmployee(overrides = {}) {
     joiningDate: "2023-01-10",
     resignDateEnabled: false,
     resignDate: "",
-    entryRequired: "2",
     status: "Active",
     userId: "00000101",
     shiftType: "F",

@@ -13,7 +13,7 @@ const DATE_FORMATS = new Set(["YMD", "DMY", "MDY"]);
 const MAX_REPORTED_ERRORS = 50;
 const INSERT_BATCH_SIZE = 500;
 const MAX_WORKBOOK_ROWS = 20000;
-const MAX_MANUAL_PUNCH_PAIRS = 4;
+const MAX_MANUAL_PUNCH_PAIRS = 50;
 
 function normalizeLookupValue(value) {
   return String(value || "")

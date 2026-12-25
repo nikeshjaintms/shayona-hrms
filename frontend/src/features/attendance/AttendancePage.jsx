@@ -42,7 +42,7 @@ import {
 } from "./attendanceApi";
 
 const MAX_WORKBOOK_BYTES = 10 * 1024 * 1024;
-const MAX_MANUAL_PUNCH_PAIRS = 4;
+const MAX_MANUAL_PUNCH_PAIRS = 50;
 
 function getToday() {
   const date = new Date();
@@ -820,8 +820,7 @@ export function AttendancePage() {
           </div>
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Add up to {MAX_MANUAL_PUNCH_PAIRS} punch pairs for breaks during
-              the day.
+              Add multiple punch pairs for breaks and re-entries during the day.
             </p>
             {manualPunchPairs.map((pair, index) => (
               <div
